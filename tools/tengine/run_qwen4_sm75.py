@@ -51,7 +51,9 @@ def main():
     bdir = Path(args.build_dir).resolve()
     tmpdir = bdir / "tmp"
     tmpdir.mkdir(parents=True, exist_ok=True)
-    log_path = Path(args.log).resolve() if args.log else bdir / "last_run.log"
+    import time as _time
+    default_log = bdir / f"run_{_time.strftime('%Y%m%d-%H%M%S')}.log"
+    log_path = Path(args.log).resolve() if args.log else default_log
 
     ids_path = bdir / "last_prompt.ids"
     if args.ids_file:
@@ -118,10 +120,23 @@ def main():
     txt = r.stdout or ""
     lines = txt.splitlines()
     print(f"[run_qwen4_sm75] exit_code={r.returncode} log={log_path}")
-    keys = ("loaded", "allocated", "prefill", "decode", "DFlash", "MTP", "tok/s", "GPU step time", "wall", "top5", "error", "Error")
+    keys = ("loaded", "allocated", "prefill", "decode", "DFlash", "MTP", "tok/s", "GPU step time", "wall", "top5", "generated:", "prompt ", "error", "Error")
     hits = [l for l in lines if any(k in l for k in keys)]
     for l in hits[-35:]:
         print(l[:240])
+    # Decode generated tokens into readable text when possible
+    gen_ids = []
+    for l in lines:
+        if l.startswith("generated:"):
+            gen_ids = [int(x) for x in l.split()[1:] if x.lstrip("-").isdigit()]
+    if gen_ids:
+        try:
+            from tokenizers import Tokenizer
+            tok = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
+            print("--- generated text ---")
+            print(tok.decode(gen_ids, skip_special_tokens=True))
+        except Exception as ex:
+            print(f"(token decode skipped: {ex})")
     sys.exit(r.returncode)
 
 
