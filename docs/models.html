@@ -76,6 +76,22 @@
       </ul>
     </div>
 
+
+    <h2>Mistral 5 Nano (MoE 95B / 7B active) — community port via <a href="https://github.com/DmtryJS/QEngine" target="_blank" rel="noopener">DmtryJS</a></h2>
+    <p>Integrated into <code>main</code> from <code>DmtryJS/QEngine</code> with original commit authorship preserved (MIT code; <a href="https://github.com/Adamyno/T-Engine/blob/main/docs/THIRD-PARTY-CREDITS.md" target="_blank" rel="noopener">attribution details</a>). Uses the <code>mistral5</code> engine with its own <code>sm_75</code> compatibility header — our Qwen4 and Muse kernels are untouched. <b>Weights license:</b> <i>Mistral 5 Ecosystem Open-Weight License</i> (MIT-derived, attribution <code>2026 - Mistral</code>; separate commercial license required for Model-as-a-Service businesses or entities with &gt;$1B USD annual revenue — read <code>LICENSE.md</code> in the HF repo).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Pack</th><th>Hugging Face repo</th><th>Format</th><th class="num">Size</th><th>Runs in</th></tr></thead>
+      <tbody>
+        <tr><td><b>NemoChonk-Nano official</b></td><td><a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview" target="_blank" rel="noopener">mistralai/NemoChonk-Nano-95B-A7B-Preview</a> (rev <code>8b1fcd46</code>)</td><td>Mistral safetensors (4 shards) + <code>tekken.json</code> — read directly, no conversion</td><td class="num">63.33 GB</td><td><b>T-Engine / QEngine mistral5</b> (<code>m5_run</code> &amp; HTTP <code>server</code>)</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="clean">
+      <li><b>Out-of-tree 2-GPU build (<code>NG=2</code>):</b> <code>OUT="$PWD/build/m5_ng2" ARCHS=75 NG=2 bash src/models/mistral5/build.sh</code> (on 2×22 GB least-used experts stay in host RAM automatically).</li>
+      <li><b>Out-of-tree 3-GPU build (<code>NG=3</code>):</b> <code>OUT="$PWD/build/m5_ng3" ARCHS=75 NG=3 bash src/models/mistral5/build.sh</code> (on 3×22 GB = 66 GB VRAM the ~59 GiB weights fit on the GPUs).</li>
+      <li><b>GPU unit tests verified on our RTX 2080 Ti (<code>sm_75</code>):</b> <code>tests/mistral5_sm75_compat_unit.cu</code> and shared <code>tests/cuda_compat_unit.cu</code> both exit <code>0</code> (<code>matrix products (fp16, bf16, u8s8, s8s8): OK</code>, <code>mismatches 0</code>, <code>cp16 copies: OK</code>).</li>
+      <li><b><code>DmtryJS</code> reference on 2× CMP 50 HX (no P2P, PCIe host staging, <code>M5_MTP=0</code>):</b> ~121 t/s engine / ~105 t/s server decode, ~2,880 t/s engine prefill — <i>his hardware, not ours</i>. T-Engine NVLink (<code>1,2</code>), NVLink-less PCIe (<code>0,1</code>) and 3-card hybrid (<code>1,2,0</code> / <code>0,1,2</code>) measurements on our 3× RTX 2080 Ti are running and will be published here with exact protocol.</li>
+    </ul>
+
     <h2>Future community quant packs (planned under a dedicated HF org/repo)</h2>
     <p>For weights that are <b>not</b> already hosted upstream, new builds (such as <code>qwen4:a-nf4</code> NF4 experts — which has no official QEngine release — or GPTQ <code>quality</code>-mode builds calibrated on a curated multilingual / Hungarian corpus) can be converted with upstream <code>tools/qformats/convert.py</code> and published on Hugging Face with <code>license: apache-2.0</code>, <code>base_model</code> attribution, pinned revision SHA and a full benchmark card.</p>
 
@@ -86,7 +102,7 @@
         <div>
           <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
           <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
-          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights © Qwen (Apache-2.0) and Meta (Apache-2.0).
+          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights: Muse &amp; DFlash2 Apache-2.0 (HF verified), Qwen4 per base-model license, Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License.
         </div>
         <div>
           <a href="support.html">Support development</a> ·

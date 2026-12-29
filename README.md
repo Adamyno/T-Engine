@@ -98,10 +98,12 @@ Full details: [Full Muse benchmark report](docs/BENCHMARKS-MUSE.md)
 
 Community `sm_75` port integrated from `DmtryJS/QEngine` with original authorship preserved (MIT). Uses its own `mistral5` `sm75_compat` kernels, so the T-Engine Qwen4 and Muse ports are untouched.
 
-- Weights: [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) (read directly, tested revision `8b1fcd46`, ~59 GB; check Mistral model license on HF).
+- Weights: [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) (read directly, tested revision `8b1fcd46`, `63.33 GB` in 4 `consolidated` shards + `tekken.json`). **License:** *Mistral 5 Ecosystem Open-Weight License* (MIT-derived, attribution `2026 - Mistral`; separate commercial license required for Model-as-a-Service providers or entities with >$1B revenue — see `LICENSE.md` in the HF repo).
 - Out-of-tree 2-GPU `sm_75` build: `OUT="$PWD/build/mistral5_sm75" ARCHS=75 NG=2 bash src/models/mistral5/build.sh`
-- Unit tests: `tests/mistral5_sm75_compat_unit.cu` and shared `tests/cuda_compat_unit.cu` (with `src/common/kernels/cuda_compat.cuh`).
-- Reference `DmtryJS` speed on 2× CMP 50 HX (no P2P, `M5_MTP=0`): **~121 t/s** engine decode (`~105 t/s` server) — *measured by `DmtryJS` on CMP 50 HX, not on our cards*. Our RTX 2080 Ti NVLink / PCIe topology numbers for this port are being measured and added next.
+- GPU unit tests **verified passing on our RTX 2080 Ti (`sm_75`)** (2026-12-29): `tests/mistral5_sm75_compat_unit.cu` (`matrix products (fp16, bf16, u8s8, s8s8): OK`, `cp16 copies: OK`) and `tests/cuda_compat_unit.cu` (`mismatches 0`, `cp8/cp16 copies: OK`). Compile & run on an `sm_75` card:
+  - `nvcc -O2 -std=c++20 -gencode arch=compute_75,code=sm_75 -I src/models/mistral5 tests/mistral5_sm75_compat_unit.cu -o build/m5_unit && build/m5_unit`
+  - `nvcc -O2 -std=c++20 -arch=sm_75 -I src tests/cuda_compat_unit.cu -o build/cc_unit && build/cc_unit`
+- Reference `DmtryJS` speed on 2× CMP 50 HX (no P2P, `M5_MTP=0`): **~121 t/s** engine decode (`~105 t/s` server) — *measured by `DmtryJS` on CMP 50 HX, not on our cards*. Our RTX 2080 Ti NVLink (`1,2`) / PCIe-only (`0,1`) / 3-card (`0,1,2`, `1,2,0`) topology numbers for this port and Qwen4/Muse are being measured and added next. On 3×22 GB (`66 GB` VRAM) the `59 GiB` checkpoint fits fully on the GPUs (`NG=3`, `ARCHS=75 NG=3 bash src/models/mistral5/build.sh`); on 2×22 GB (`NG=2`) the least-used experts stay in host RAM automatically.
 
 Full build & run instructions: [docs/models/mistral-5-nano.md](docs/models/mistral-5-nano.md#turing-sm_75-community-port-via-dmtryjs) · Attribution: [docs/THIRD-PARTY-CREDITS.md](docs/THIRD-PARTY-CREDITS.md).
 

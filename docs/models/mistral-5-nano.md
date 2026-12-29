@@ -67,14 +67,32 @@ QEngine/server/run.sh 8080 --model "$PWD/models/Mistral-5-Nano"
 
 This repository includes the `mistral5` `sm_75` port from [DmtryJS/QEngine](https://github.com/DmtryJS/QEngine) (`sm75-mistral5` branch, MIT — see [`../THIRD-PARTY-CREDITS.md`](../THIRD-PARTY-CREDITS.md)). It uses its own compatibility header `src/models/mistral5/kernels/sm75_compat.cuh` and Turing host limits (`-DM5_SM75=1`: 1024 threads max, 64 KiB opt-in shared memory per SM; `m16n8k16` fp16 via 2× `m16n8k8`, bf16→fp16 tensor cores with wide-range FMA fallback, INT8 via 4× `m8n8k16`, synchronous copies instead of `cp.async`).
 
-Out-of-tree build for **two Turing GPUs** (set `OUT` to keep the source tree clean):
+Out-of-tree build (set `OUT` to keep the source tree clean). Pick `NG` matching the number of cards (`--devices` must list exactly `NG` indices, selected and ordered by `CUDA_VISIBLE_DEVICES`):
 
 ```bash
-PATH=/usr/local/cuda-13.0/bin:$PATH OUT="$PWD/build/mistral5_sm75" ARCHS=75 NG=2 bash src/models/mistral5/build.sh
-# -> build/mistral5_sm75/m5_run and build/mistral5_sm75/libqmistral5.so
+# 2 cards (NG=2 -> --devices 0,1; least-used experts automatically placed in host RAM on 2x22 GB)
+PATH=/usr/local/cuda-13.0/bin:$PATH OUT="$PWD/build/mistral5_sm75_ng2" ARCHS=75 NG=2 bash src/models/mistral5/build.sh
+
+# 3 cards (NG=3 -> --devices 0,1,2; 3x22 GB = 66 GB VRAM fits all ~59 GiB weights on GPU)
+PATH=/usr/local/cuda-13.0/bin:$PATH OUT="$PWD/build/mistral5_sm75_ng3" ARCHS=75 NG=3 bash src/models/mistral5/build.sh
+# Outputs in each OUT dir: m5_run and libqmistral5.so (both sm_75-only cubins verified by cuobjdump)
 ```
 
-Unit test for the Turing `sm_75` compatibility primitives (run on an `sm_75` GPU):
+GPU selection & ordering examples (cards ordered by `CUDA_VISIBLE_DEVICES`; on T-Engine hardware NVLink is only between physical GPU1 and GPU2, while GPU0 has no P2P with either and exchanges through host RAM):
+
+- Pure NVLink pair (`GPU1+GPU2`): `CUDA_VISIBLE_DEVICES=1,2 m5_run --devices 0,1 ...` (NG=2)
+- NVLink-less PCIe pair (`GPU0+GPU1`): `CUDA_VISIBLE_DEVICES=0,1 m5_run --devices 0,1 ...` (NG=2)
+- All 3 cards NVLink-pair-first (`GPU1, GPU2` then PCIe `GPU0`): `CUDA_VISIBLE_DEVICES=1,2,0 m5_run --devices 0,1,2 ...` (NG=3)
+- All 3 cards in physical order: `CUDA_VISIBLE_DEVICES=0,1,2 m5_run --devices 0,1,2 ...` (NG=3)
+
+Shared-layer unit test (`cuda_compat.cuh`, also verified on our RTX 2080 Ti `sm_75` — `mismatches 0`, `cp8/cp16 copies: OK`):
+
+```bash
+nvcc -O2 -std=c++20 -arch=sm_75 -I src tests/cuda_compat_unit.cu -o build/cuda_compat_unit
+build/cuda_compat_unit
+```
+
+Unit test for the Turing `sm_75` compatibility primitives (**verified passing on our RTX 2080 Ti 22 GB**: `matrix products (fp16, bf16, u8s8, s8s8): OK`, `cp16 copies: OK`):
 
 ```bash
 nvcc -O2 -std=c++20 -gencode arch=compute_75,code=sm_75 -I src/models/mistral5   tests/mistral5_sm75_compat_unit.cu -o build/mistral5_sm75/m5_sm75_compat_unit

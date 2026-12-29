@@ -27,4 +27,6 @@ Credit retained from `cuda_compat.cuh` header comment (`release/neithos-v2.3.0` 
 
 - Qwen4 weights and model architecture: Qwen (`Qwen4-35B-A3B`, Apache-2.0).
 - Muse Glimmer weights: Meta (`Muse-Glimmer-1.5-30B`, official INT4 QAT and DFlash-2 assistant). DFlash2 for Qwen4: `RadixArk`.
-- NemoChonk / Mistral 5 Nano weights: Mistral AI (`mistralai/NemoChonk-Nano-95B-A7B-Preview`, model license as specified in the model's repository — review before use).
+- NemoChonk / Mistral 5 Nano weights: Mistral AI (`mistralai/NemoChonk-Nano-95B-A7B-Preview`, tested revision `8b1fcd46`). Licensed under the **Mistral 5 Ecosystem Open-Weight License** (a modified MIT license, attribution notice `2026 - Mistral`; permits use, modification, distribution and commercial use generally, **except** that entities operating a Model-as-a-Service business or with aggregate revenue exceeding $1 billion USD over any consecutive 12 months must obtain a separate commercial license from Mistral — full text in `LICENSE.md` in the model repository).
+- Qwen4 (`bpx03/Qwen4-35B-A3B-*` packs): derived from Qwen's Qwen4-35B-A3B base model (base model card on HF is the authoritative license reference; HF card license tag on the `bpx03` pack repos themselves is unset).
+- Muse Glimmer (`meta-models/Muse-Glimmer-1.5-30B-INT4` and `-INT4-assistant`) and Qwen4 DFlash2 (`RadixArk/Qwen4-35B-A3B-Dflash2`): HF `cardData.license` verified `apache-2.0` (2026-12-29).
