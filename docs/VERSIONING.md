@@ -35,7 +35,7 @@ Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decision
 | Owner-added planned engine | `inkling` | **Inkling (mandatory for `v1.0.0`)** | `#21` |
 | Big models (post-M1) | `dsv4` | DeepSeek V4 / V4.1 (including `DeepSeek-V4.1-Flash-1214`) | `#7` |
 | Big models (post-M1) | `glm` | GLM (GLM-5.4 target) | `#17` |
-| Big models (post-M1) | Hy4.1 target | Hy4.1-Flash | `#16` (engine module mapping confirmed when bringing up) |
+| Big models (post-M1) 
 
 **Still pending owner confirmation (not required for `v1.0.0` unless confirmed):** `q27` and `gptoss` secondary upstream engine modules in `src/models/`. (`inkling` was confirmed on 2026-12-29 and moved into the mandatory list above; `Qwen3.8-Flash-Next` was also confirmed mandatory with elevated priority.)
 
@@ -44,3 +44,4 @@ Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decision
 - Fine-tuning / dataset preparation (`#14` PARKED items other than explicitly unparked ones).
 - Extra speculative features that are still unfinished at `v1.0.0` (e.g. native `mistral5` DFlash2 in `#19` if not yet merged and verified by the time all planned engines run; if already merged and green earlier, it ships in that `0.x` release).
 - Models outside the agreed planned engine list, extra quant explorations, cosmetic dashboards or nice-to-have benchmarks.
+- **`Hy4.1-Flash` (`#16`) as a model benchmark track** — explicitly classified by owner (2026-12-29) as **extra** (non-blocking for `1.0.0`, like `422B` exploration), with no dedicated mandatory T-Engine `src/models/` engine module in the gate.
