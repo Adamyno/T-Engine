@@ -1,0 +1,132 @@
+{
+  "measured_at": "2026-12-29",
+  "protocol": {
+    "corpus": "Salesforce/wikitext wikitext-2-raw-v1 test rows[0:500] raw text",
+    "n_ctx": 512,
+    "scored_positions": "last half of each 512-token window (input rows j=256..510 predicting tokens[j+1], 255 targets/window)",
+    "identical_tokens": true,
+    "greedy": true,
+    "kv_cache_llama_cpp": "q8_0 (both K and V), flash-attn on",
+    "devices": "2 NVLink GPUs (CUDA_VISIBLE_DEVICES=1,2, physical GPU1+GPU2)"
+  },
+  "notes": [
+    "llama.cpp perplexity values are exact 'Final estimate: PPL =' outputs from llama-perplexity (raw logs verified).",
+    "Exact token IDs produced by llama-perplexity on WikiText-2 raw test text were fed into T-Engine so token sequences and scored positions (255 per 512-token window) are 100% identical across engines.",
+    "T-Engine Qwen4 PPL computed in float64 from full-vocabulary log-softmax (V=248320, FLASH_TF_ROW0=1, FLASH_MOE_DN_FX=1); T-Engine Muse PPL from glimmer_run --nll --from 256.",
+    "Muse local Q6_K is a local Q6_K GGUF (22.87 GB), not Unsloth UD-Q6_K_XL; it is listed only as a higher-bit reference anchor.",
+    "KL vs BF16 and top-1 agreement vs BF16 are NOT measured in this run; upstream Qwen4 KL/top-1 numbers remain explicitly labeled upstream."
+  ],
+  "correction_history": "llama.cpp perplexity runs were re-parsed from 'Final estimate: PPL =' in raw logs; initial script regex mistakenly matched 'perplexity: X.XX seconds per pass' timing lines. T-Engine PPL computed independently in float64 from full-vocab log-softmax / glimmer NLL.",
+  "runs": [
+    {
+      "model": "Qwen4-35B-A3B",
+      "pack": "UD-Q4_K_XL GGUF",
+      "backend": "llama.cpp (llama-perplexity)",
+      "n_ctx": 512,
+      "chunks": 32,
+      "rc": 0,
+      "seconds": 162.5,
+      "ppl": 6.2402,
+      "tokens_total_in_chunks": 16384,
+      "ppl_old_regex_bug": 0.53,
+      "ppl_stderr": 0.18118,
+      "ppl_source": "Final estimate from raw llama-perplexity log (exact identical tokens as T-Engine)",
+      "targets_scored": 8160,
+      "tokens_total_in_windows": 16384,
+      "llama_cpp_params": {
+        "n_ctx": 512,
+        "chunks": 32,
+        "batch_size": 512,
+        "ubatch_size": 512,
+        "n_gpu_layers": 99,
+        "split_mode": "layer",
+        "flash_attention": "on",
+        "cache_type_k": "q8_0",
+        "cache_type_v": "q8_0"
+      }
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "pack": "A-KF (KF4 experts, INT8 dense)",
+      "backend": "T-Engine sm_75 (teacher-forced FLASH_TF)",
+      "n_ctx": 512,
+      "chunks": 32,
+      "rc": 0,
+      "seconds": 94.7,
+      "ppl": 6.281715859720839,
+      "top1_next_token_acc": 0.5917892156862745,
+      "targets_scored": 8160,
+      "env_extra": {
+        "FLASH_MOE_DN_FX": "1",
+        "FLASH_PFB": "0",
+        "FLASH_DN_CHUNK": "0"
+      }
+    },
+    {
+      "model": "Muse Glimmer 30B",
+      "pack": "INT4-Q4_K GGUF",
+      "backend": "llama.cpp (llama-perplexity)",
+      "n_ctx": 512,
+      "chunks": 16,
+      "rc": 0,
+      "seconds": 19.1,
+      "ppl": 7.9967,
+      "tokens_total_in_chunks": 8192,
+      "ppl_old_regex_bug": 0.55,
+      "ppl_stderr": 0.3392,
+      "ppl_source": "Final estimate from raw llama-perplexity log (exact identical tokens as T-Engine)",
+      "targets_scored": 4080,
+      "tokens_total_in_windows": 8192,
+      "llama_cpp_params": {
+        "n_ctx": 512,
+        "chunks": 16,
+        "batch_size": 512,
+        "ubatch_size": 512,
+        "n_gpu_layers": 99,
+        "split_mode": "tensor",
+        "flash_attention": "on",
+        "cache_type_k": "q8_0",
+        "cache_type_v": "q8_0"
+      }
+    },
+    {
+      "model": "Muse Glimmer 30B",
+      "pack": "local Q6_K GGUF",
+      "backend": "llama.cpp (llama-perplexity)",
+      "n_ctx": 512,
+      "chunks": 16,
+      "rc": 0,
+      "seconds": 22.6,
+      "ppl": 7.8353,
+      "ppl_old_regex_bug": 0.56,
+      "ppl_stderr": 0.33228,
+      "ppl_source": "Final estimate from raw llama-perplexity log (exact identical tokens as T-Engine)",
+      "targets_scored": 4080,
+      "tokens_total_in_windows": null,
+      "llama_cpp_params": {
+        "n_ctx": 512,
+        "chunks": 16,
+        "batch_size": 512,
+        "ubatch_size": 512,
+        "n_gpu_layers": 99,
+        "split_mode": "tensor",
+        "flash_attention": "on",
+        "cache_type_k": "q8_0",
+        "cache_type_v": "q8_0"
+      }
+    },
+    {
+      "model": "Muse Glimmer 30B",
+      "pack": "INT4 QAT (official Meta)",
+      "backend": "T-Engine sm_75 (glimmer_run --nll)",
+      "n_ctx": 512,
+      "chunks": 16,
+      "sequences_ok": 16,
+      "rc": 0,
+      "seconds": 141.8,
+      "ppl": 8.171224293738971,
+      "top1_next_token_acc": 0.5426470588235294,
+      "targets_scored": 4080
+    }
+  ]
+}

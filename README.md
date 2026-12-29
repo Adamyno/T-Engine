@@ -153,10 +153,25 @@ Upstream QEngine already publishes reference KL / Top-1 values for its Qwen4 che
 
 | Qwen4 checkpoint | Experts / dense | Upstream KL vs BF16 | Upstream Top-1 % | Our sm_75 PPL / KL / Top-1 |
 |---|---|---:|---:|---|
-| **A-KF** (`KF4-DenseINT8`) | KF 4-bit / INT8 at load | 0.072 (0.0771 after Dec-11 fix) | 90.0% (pre-fix) | *Scheduled* |
+| **A-KF** (`KF4-DenseINT8`) | KF 4-bit / INT8 at load | 0.072 (0.0771 after Dec-11 fix) | 90.0% (pre-fix) | **PPL `6.2817`** measured · KL/Top-1 *scheduled* |
 | **A** (`INT4-DenseINT8`) | INT4 / INT8 at load | 0.088 | 88.9% | *Scheduled* |
 | **A-INT6** (`INT6-DenseINT8`) | INT6 / INT8 at load | 0.041 | 92% | *Scheduled* |
 | **B** (`INT4-DenseINT4`) | INT4 / INT4 | 0.131 | — | *Scheduled* |
+
+
+**Measured WikiText-2 PPL on T-Engine `sm_75` (2026-12-29 — identical token IDs and positions across engines):**
+
+*Protocol:* Salesforce `wikitext-2-raw-v1` test text, `n_ctx=512` non-overlapping windows scoring the last half (`255` targets/window — `8,160` on Qwen4, `4,080` on Muse). `llama-perplexity` tokenized once per family; its exact token IDs were fed to T-Engine teacher-forced (`FLASH_TF` with `FLASH_MOE_DN_FX=1` on Qwen4; `glimmer_run --nll --from 256` on Muse). `llama.cpp` KV cache `q8_0`, flash-attention on, all layers on 2 NVLink GPUs.
+
+| Model | Pack & backend | WikiText-2 PPL ↓ | Difference |
+|---|---|---:|---:|
+| **Qwen4-35B-A3B** | `llama.cpp` `UD-Q4_K_XL` GGUF | `6.2402 ± 0.181` | baseline |
+| **Qwen4-35B-A3B** | **T-Engine `sm_75`** · `A-KF` (`KF4` + INT8 dense) | **`6.2817`** | **+0.67%** vs llama.cpp Q4_K_XL — while running `1.91×` faster non-draft and `3.55×` faster DFlash2 |
+| **Muse Glimmer 30B** | local `Q6_K` GGUF · `llama.cpp` *(higher-bit anchor, not Unsloth UD)* | `7.8353 ± 0.332` | higher-bit reference anchor |
+| **Muse Glimmer 30B** | `llama.cpp` `INT4-Q4_K` GGUF | `7.9967 ± 0.339` | baseline |
+| **Muse Glimmer 30B** | **T-Engine `sm_75`** · official Meta INT4 QAT safetensors | **`8.1712`** | **+2.18%** vs GGUF Q4_K (different quantization container/scales vs native Meta QAT 4-bit) |
+
+Raw verified run data: [`docs/tengine/results/quant_quality_ppl_sm75.json`](docs/tengine/results/quant_quality_ppl_sm75.json). KL vs BF16 and top-1 agreement for our `sm_75` port are still *scheduled* (upstream KL/top-1 values above are cross-checked separately).
 
 Full protocol (reference logits caching, FP64 KL, bootstrap 95% CIs, deduplicated ~62.8 GB download budget, MTP vs DFlash2 vs non-draft speed matrix, context depths 512–32k, concurrency `N=1..16`): **[docs/QUANT-QUALITY-PROTOCOL.md](docs/QUANT-QUALITY-PROTOCOL.md)**.
 
@@ -173,7 +188,7 @@ Full protocol (reference logits caching, FP64 KL, bootstrap 95% CIs, deduplicate
 - **`cp.async` and `mbarrier` emulation:** synchronous 16-byte copies with proper fences, and software parity-tracked shared barriers with warp-aggregated `+32` arrivals (fixes an `O(TH²)` CAS storm that stretched warmup from ~4.5 s to ~110 s).
 - **Volta/Turing ITS correctness:** adding `__syncwarp()` before lane-0 barrier arrivals eliminated late greedy divergence (~pos 290) and `>2048` context logit mismatches on Muse **at zero throughput cost**.
 
-Read the engineering notes: [docs/SM75-PORTING.md](docs/SM75-PORTING.md) · Interactive page: `docs/porting.html` (served at `https://<your-github-username>.github.io/<site-repo>/porting.html` once GitHub Pages is enabled).
+Read the engineering notes: [docs/SM75-PORTING.md](docs/SM75-PORTING.md) · Interactive page: `docs/porting.html` (served at `https://adamyno.github.io/T-Engine/porting.html`).
 
 ---
 
@@ -186,7 +201,7 @@ Building and benchmarking Turing kernels at 3 a.m. costs electricity, SSD endura
   <a href="https://buymeacoffee.com/adamyno"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44"></a>
 </p>
 
-**Roadmap your support helps fund:** full PPL/KL/Top-1 quant atlas · 3-GPU scaling over non-P2P PCIe · native `m8n8k16` INT8 language GEMV (Q8-class weights for dense models like Muse) · Muse vision-tower live testing · adaptive speculative depth improvements on Qwen4.
+**Roadmap your support helps fund:** full PPL/KL/Top-1 quant atlas · 3-GPU scaling over non-P2P PCIe · native `m8n8k16` INT8 language GEMV (Q8-class weights for dense models like Muse) · 128K+ long-context KV layouts on Turing · adaptive speculative depth improvements on Qwen4.
 
 ---
 

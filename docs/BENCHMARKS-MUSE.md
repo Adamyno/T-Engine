@@ -98,3 +98,8 @@ Measured on 2× RTX 2080 Ti 22 GB (NVLink, `CUDA_VISIBLE_DEVICES=1,2`) with `lib
   - Muse text: HTTP `200`, cold wall including model load `14.5 s`.
   - Muse **vision** via `llama-swap` (`image_url` input): HTTP `200` in `1.98 s`, exact answer `"I see a red square and a blue circle."`.
   - After `llama-swap` unload (`POST /api/models/unload`), GPUs returned to `1 MiB` and `llama-swap` `MainPID` stayed unchanged.
+
+
+## WikiText-2 PPL on identical tokens (measured 2026-12-29)
+
+- **T-Engine `INT4 QAT` WikiText-2 PPL:** **`8.1712`** vs **`7.9967 ± 0.3392`** for `llama.cpp INT4-Q4_K` on 4,080 identical target positions (`ctx=512`, last-half scoring; +2.18% relative; local `Q6_K` anchor `7.8353 ± 0.3323`).

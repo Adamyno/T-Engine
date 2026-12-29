@@ -62,3 +62,18 @@ Context lengths: **~512, 4k, 8k, 16k, 32k tokens** (clamped to model / KV pool m
 ### Concurrency sweep
 Simultaneous HTTP requests with **unique per-request prompts** (prefix-cache sharing controlled/disabled or reported explicitly with `cached_tokens`): **N = 1, 2, 4, 8** (and **N = 16** for Qwen4 where `max_num_seqs=16` is supported and VRAM pool allows).
 Report: aggregate `t/s` (`sum(completion_tokens) / batch_wall_s`), per-request median `t/s`, TTFT median/p90, and error count.
+
+
+## 3. First measured results: WikiText-2 PPL on identical tokens (2026-12-29)
+
+Implemented exactly as planned above for perplexity, with an additional cross-engine consistency guarantee: `llama-perplexity` produced the token sequences on `Salesforce/wikitext` (`wikitext-2-raw-v1`, `test`, rows `0..499`), its exact token-ID arrays were extracted from the `--save-all-logits` binary header, and T-Engine was teacher-forced on those exact token IDs (`n_ctx=512`, last-half scoring `j=256..510` predicting `tokens[j+1]`, `255` targets per window — `8,160` Qwen4 targets, `4,080` Muse targets).
+
+| Model | Pack / backend | PPL | Stderr | Targets scored | Notes |
+|---|---|---:|---:|---:|---|
+| Qwen4-35B-A3B | `llama.cpp` `UD-Q4_K_XL` (`-ngl 99 -sm layer -fa on -ctk q8_0 -ctv q8_0`) | `6.2402` | `±0.1812` | `8,160` | Measured |
+| Qwen4-35B-A3B | T-Engine `sm_75` `A-KF` (`FLASH_TF`, `FLASH_MOE_DN_FX=1`, `FLASH_PFB=0`, `FLASH_DN_CHUNK=0`) | `6.2817` | — | `8,160` | Measured (`+0.67%`) |
+| Muse Glimmer 30B | `llama.cpp` local `Q6_K` (`-ngl 99 -sm tensor -fa on -ctk q8_0 -ctv q8_0`) | `7.8353` | `±0.3323` | `4,080` | Higher-bit anchor (local `Q6_K`, not Unsloth `UD-Q6_K_XL`) |
+| Muse Glimmer 30B | `llama.cpp` `INT4-Q4_K` (same flags as Q6_K) | `7.9967` | `±0.3392` | `4,080` | Measured |
+| Muse Glimmer 30B | T-Engine `sm_75` official Meta INT4 QAT (`glimmer_run --nll --from 256`) | `8.1712` | — | `4,080` | Measured (`+2.18%` vs Q4_K) |
+
+Full verified JSON (parameters and results, no machine-specific paths): [`docs/tengine/results/quant_quality_ppl_sm75.json`](tengine/results/quant_quality_ppl_sm75.json). KL and Top-1 remain unmeasured locally in this run (upstream values in tables stay tagged `Upstream`).

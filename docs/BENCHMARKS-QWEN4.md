@@ -68,3 +68,8 @@ Accuracy of microbenchmark: `m=1` cosine `1.0000000` vs FP64 double reference (m
 - `FLASH_PFB=1` router fix vs `FLASH_PFB=0`: **128/128 tokens exact** on `hu_math` (previously failed with `invalid argument` due to 101 KiB smem router kernel).
 - Default MoE down-sum reduction (`FLASH_MOE_DN_FX=0`) is batch-dependent (`m=1` decode vs `m`-row verify) → `k=4` vs `k=0` greedy texts diverge after ~5–175 tokens on near-tie logits (upstream MoE numerical property, not a Turing-specific hardware bug).
 - With batch-invariant MoE down sums (`FLASH_MOE_DN_FX=1`): **`k=4` == `k=0` exact** on 3/3 tested prompts (`hu_moe`, `hu_math`, `code_py`), `256/256` tokens on 2 GPUs.
+
+
+## WikiText-2 PPL on identical tokens (measured 2026-12-29)
+
+- **T-Engine `A-KF` WikiText-2 PPL:** **`6.2817`** vs **`6.2402 ± 0.1812`** for `llama.cpp UD-Q4_K_XL` on 8,160 identical target positions (`ctx=512`, last-half scoring; +0.67% relative).
