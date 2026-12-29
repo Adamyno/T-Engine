@@ -195,6 +195,7 @@ def main():
             sys.exit(f"No Ninja compile command found for {src.name} (needed by {obj_name})")
         candidates.sort(key=lambda x: x[0])
         prio, body, cwd = candidates[0]
+        is_nv = body[0].endswith("nvcc")
         extra = ["-DQE_SM75_PORT=1"]
         if is_nv:
             extra += ["-Xcompiler", "-ffunction-sections,-fdata-sections"]
@@ -204,7 +205,6 @@ def main():
             extra.append("-DQE_Q35=1")
         if src.suffix == ".cu" and "-DQE_Q35=1" not in body and "models/qfn/" in rel_sub:
             extra.append("-DQE_Q35=1")
-        is_nv = body[0].endswith("nvcc")
         cmd = clean_compile_tokens(body, src, ODIR / obj_name, extra, is_nv)
         # Ensure nvcc command has explicit sm_75 target even if template carries compute_75 PTX pair
         jobs.append((obj_name, cmd, cwd))
