@@ -570,10 +570,22 @@ if constexpr (F16) {
 #pragma unroll
                 for (int c = 0; c < 16; c++) {
                     const unsigned sa = (unsigned)__cvta_generic_to_shared(Ks + key * QD_SROW + hf * 128 + c * 8);
-                    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa), "l"(k16 + c * 8), "r"(ok ? 16 : 0));
+                    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(k16 + c * 8), 16, (int)(ok ? 16 : 0));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa), "l"(k16 + c * 8), "r"(ok ? 16 : 0));
+#endif
                 }
-                asm volatile("cp.async.commit_group;");
-                asm volatile("cp.async.wait_group 0;");
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.commit_group;");
+#endif
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
             } else if constexpr (GATE == 3) {  // timing: the K bytes loaded, no widening / shared stores
                 uint32_t x = 0;
 #pragma unroll
@@ -650,10 +662,22 @@ if constexpr (F16) {
 #pragma unroll
                 for (int c = 0; c < 16; c++) {
                     const unsigned sa = (unsigned)__cvta_generic_to_shared(Vs + key * QD_SROW + hf * 128 + c * 8);
-                    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa), "l"(vrow + c), "r"(vok ? 16 : 0));
+                    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(vrow + c), 16, (int)(vok ? 16 : 0));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa), "l"(vrow + c), "r"(vok ? 16 : 0));
+#endif
                 }
-                asm volatile("cp.async.commit_group;");
-                asm volatile("cp.async.wait_group 0;");
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.commit_group;");
+#endif
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
             } else if constexpr (GATE == 3) {
                 uint32_t x = 0;
 #pragma unroll

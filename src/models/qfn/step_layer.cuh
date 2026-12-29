@@ -710,10 +710,15 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                         L.ikb, iq, pp, p_, lbmax, mr, iscore_, rbcur_);
                 else if (ist && (pf_ ? itc : idx_tc_dec()))  // (and more than 8 decode rows under FLASH_IDX_TC_DEC)
                     k_idx_score_mma<<<dim3((lbmax + IT_BLK - 1) / IT_BLK, (mr + IT_ROWS - 1) / IT_ROWS), 256, IT_SMEM, st_>>>(L.ikb, iq, pp, p_, lbmax, mr, iscore_, rbcur_);
+#ifdef QE_SM75_PORT
+                else if (ist && mr >= 2)  // T-Engine sm_75: IT_SMEM (34 KiB) fits instead of IS_SMEM (64.5 KiB)
+                    k_idx_score_mma<<<dim3((lbmax + IT_BLK - 1) / IT_BLK, (mr + IT_ROWS - 1) / IT_ROWS), 256, IT_SMEM, st_>>>(L.ikb, iq, pp, p_, lbmax, mr, iscore_, rbcur_);
+#else
                 else if (ist && mr > 8)  // rows x blocks tiles: keys read once per 16 rows
                     k_idx_score_t<<<dim3((lbmax + IS_BLK - 1) / IS_BLK, (mr + IS_ROWS - 1) / IS_ROWS), 256, IS_SMEM, st_>>>(L.ikb, iq, pp, p_, lbmax, mr, iscore_, rbcur_);
                 else if (ist && mr >= 2 && idx_tile_dec())  // [e-idxtile] decode rows: tiles of 4 / 8 rows, keys read once
                     (mr <= 4 ? k_idx_score_t<4> : k_idx_score_t<8>)<<<dim3((lbmax + IS_BLK - 1) / IS_BLK, 1), 256, IS_SMEM, st_>>>(L.ikb, iq, pp, p_, lbmax, mr, iscore_, rbcur_);
+#endif
                 else
                 k_idx_score<<<dim3((lbmax + 255) / 256, mr), 256, 0, st_>>>(L.ikb, iq, pp, p_, lbmax, iscore_, nullptr, rbcur_);
                 KCHK("k_idx_score");
@@ -740,7 +745,7 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                             int optin = 0;
                             CUDA_CHECK(cudaDeviceGetAttribute(&optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev_));
                             if (optin >= kCap * 2 + 2048) {
-                                CUDA_CHECK(cudaFuncSetAttribute(k_idx_sel1s, cudaFuncAttributeMaxDynamicSharedMemorySize, kCap * 2));
+                                CUDA_CHECK(cudaFuncSetAttribute(k_idx_sel1s, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_idx_sel1s), kCap * 2)));
                                 s1s_ok.fetch_or(bit);
                             }
                             s1s_tried.fetch_or(bit);
@@ -842,8 +847,13 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                                    : (x16 ? k_qsa_attn_tc2<2, true> : k_qsa_attn_tc2<2>);
                     tf<<<dim3(NQ / 2, (mr + 31) / 32, 1), 128, TB_SMEM, st_>>>(qb, L.kc, L.vc, L.ks, L.vs, pp, d, p_, xq, mr, rbcur_, kvmap(L));
                 } else
-                k_qsa_attn_tc<<<dim3(NQ, (mr + TA_ROWS - 1) / TA_ROWS), 128, TA_SMEM, st_>>>(qb, L.kc, L.vc, L.ks, L.vs, pp,
+                #ifdef QE_SM75_PORT
+k_qsa_attn_b<<<dim3(NQ, mr), 256, 0, st_>>>(qb, L.kc, L.vc, L.ks, L.vs, pp, attn_x_, p_, xq,
+                                                                 sel_on_ ? isel_ : nullptr, insel_, lbmax, rbcur_);
+#else
+k_qsa_attn_tc<<<dim3(NQ, (mr + TA_ROWS - 1) / TA_ROWS), 128, TA_SMEM, st_>>>(qb, L.kc, L.vc, L.ks, L.vs, pp,
                                                                                             attn_x_, p_, xq, mr, rbcur_);
+#endif
             } else if (dec_k_ && mr <= XROWS && !(pf_ && env_str("FLASH_DEC_NOPF"))) {
                 // decode / verify rows: GQA tile (12 heads of a kv head x 16-key tiles), keys split over S blocks per
                 // (kv head, row), with or without block selection
@@ -854,7 +864,11 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                 // prefill rows with block selection: 8 rows per block over the union of their blocks (prefill-r3,
                 // FLASH_ATTN_PFSEL=0: k_qsa_dec per row), FLASH_ATTN_PFS key splits (default 2: 2 x 64 x 2 blocks per
                 // 512-row chunk, one block per SM)
+                #ifdef QE_SM75_PORT
+                const bool pfsel = (env_int("FLASH_ATTN_PFSEL", 1) != 0) && (qpf_smem(lbmax) <= (size_t)65536);  // T-Engine sm_75: k_qsa_pfsel needs 86 KiB smem (>64 KiB); use QD_SMEM1 path
+#else
                 static const bool pfsel = env_int("FLASH_ATTN_PFSEL", 1);
+#endif
                 static const int pfs = env_set("FLASH_ATTN_PFS") ? std::max(1, std::min(8, env_int("FLASH_ATTN_PFS", 2))) : 2;
                 static const int qpf_dbg = env_int("FLASH_QPF_DBG", 0);
                 // copy-engine exchanges (FLASH_COMM=ce): FLASH_QPF_CE=1 (default) runs pfsel there too, the q flags waited
@@ -880,7 +894,7 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
 #else
                         for (auto f2 : {k_qsa_pfsel<true, true>, k_qsa_pfsel<true, true, true>, k_qsa_pfsel<true, false, true>})
 #endif
-                            CUDA_CHECK(cudaFuncSetAttribute(f2, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
+                            CUDA_CHECK(cudaFuncSetAttribute(f2, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((f2), (int)smem)));
                         qpf_attr_ = smem;
                     }
                     // the row groups' block unions once (prefill-r4)
@@ -910,7 +924,11 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                 // Off when another rank of this TP group shares the card (TP4 on 3 cards): KV1 blocks spin on the peers'
                 // q flags and take every SM's registers, so the same-card peer's q producer could not run (review M1).
                 qd_kv1_decide();
-                const bool kv1 = qd_kv1_ && (mr > DECM || kv1_dec(mr));
+                #ifdef QE_SM75_PORT
+const bool kv1 = true;  // T-Engine sm_75: QD_SMEM1 (34 KiB) fits Turing 64 KiB opt-in
+#else
+const bool kv1 = qd_kv1_ && (mr > DECM || kv1_dec(mr));
+#endif
                 // [q4pf-rowt] one rank, FP8, prefill rows: the transposed-MMA form of the KV1 kernel (8 q heads per kv head
                 // fill the n8 of m16n8k16 instead of half of a 16-row tile); FLASH_QSA_ROWT=0 off (default on in the Qwen4 build)
 #ifdef QE_Q35  // (the kernels exist only in the Qwen4 build: 8 q heads per kv head; review H1)
@@ -920,7 +938,7 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                 static const bool rowt_tp = env_int("FLASH_QSA_ROWT_TP", 1) != 0;
                 if (rowt_on && kv1 && pf_ && mr > DECM && S == 1 && !kv4_ && !kvs_ && (p_.ngpu == 1 || rowt_tp)) {
                     if (!rowt_attr_) {
-                        CUDA_CHECK(cudaFuncSetAttribute(k_qsa_rowt<0>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)QD_SMEM1));
+                        CUDA_CHECK(cudaFuncSetAttribute(k_qsa_rowt<0>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_rowt<0>), (int)QD_SMEM1)));
                         CUDA_CHECK(cudaFuncSetAttribute(k_qsa_rowt<0>, cudaFuncAttributePreferredSharedMemoryCarveout, (int)cudaSharedmemCarveoutMaxShared));
                         rowt_attr_ = true;
                     }
@@ -928,7 +946,7 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                     static const bool rowp = env_int("FLASH_QSA_ROWP", 1) != 0;
                     if (rowp) {
                         if (!rowp_attr_) {
-                            CUDA_CHECK(cudaFuncSetAttribute(k_qsa_rowp, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)QD_SMEM1));
+                            CUDA_CHECK(cudaFuncSetAttribute(k_qsa_rowp, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_rowp), (int)QD_SMEM1)));
                             CUDA_CHECK(cudaFuncSetAttribute(k_qsa_rowp, cudaFuncAttributePreferredSharedMemoryCarveout, (int)cudaSharedmemCarveoutMaxShared));
                             rowp_attr_ = true;
                         }
@@ -968,7 +986,7 @@ void Worker::qsa(Layer& L, int li, int pos, int m) {
                 static const bool qcmp = env_int("FLASH_QPF_CMP", 0);
                 if (qcmp && !kv4_ && pf_ && sel_on_ && mr > DECM && attnB_ && S == 1) {  // debug: k_qsa_pfsel shadow vs k_qsa_dec (eager)
                     const size_t smem = qpf_smem(lbmax);
-                    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_pfsel<true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
+                    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_pfsel<true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_pfsel<true, true>), (int)smem)));
                     AttnDst d2{};
                     d2.o[0] = attnB_;
                     QpUnion qu = qpu_;

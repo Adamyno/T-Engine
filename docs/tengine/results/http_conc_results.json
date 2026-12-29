@@ -1,0 +1,236 @@
+{
+  "pfb0": {
+    "single": {
+      "hu_moe": {
+        "ok": true,
+        "ct": 256,
+        "pt": 76,
+        "wall_s": 1.2384,
+        "wall_tps": 206.72,
+        "text_snip": "**Mi a Mixture-of-Experts (MoE)?**\n\nA hagyományos transzformer-modellekben minden rétegben ugyanaz a nagy neurális háló (úgy called feed-for",
+        "ttft_ms": 385.1,
+        "stream_decode_tps": 355.6,
+        "ntok_stream": 256,
+        "chunks": 83
+      },
+      "hu_math": {
+        "ok": true,
+        "ct": 256,
+        "pt": 96,
+        "wall_s": 0.8906,
+        "wall_tps": 287.46,
+        "text_snip": "## Megoldás lépésről lépésre\n\n**Adatok:**\n- Össztávolság: 120 km\n- 1. nap: az út 35%-a\n- 2. nap: az első napi távolságnál 12 km-rel több\n- 3",
+        "ttft_ms": 177.8,
+        "stream_decode_tps": 1545.3,
+        "ntok_stream": 256,
+        "chunks": 12
+      },
+      "code_py": {
+        "ok": true,
+        "ct": 256,
+        "pt": 91,
+        "wall_s": 1.1478,
+        "wall_tps": 223.03,
+        "text_snip": "## Megoldás\n\nA klasszikus veres (stack)-alapú megközelítés: minden nyitó zárójelnél pushed-oljuk a hozzá tartozó zárójelet a verembe, minden",
+        "ttft_ms": 385.2,
+        "stream_decode_tps": 426.2,
+        "ntok_stream": 256,
+        "chunks": 66
+      },
+      "hu_nothink": {
+        "ok": true,
+        "ct": 256,
+        "pt": 91,
+        "wall_s": 1.893,
+        "wall_tps": 135.24,
+        "text_snip": "# Kikötői reggel\n\nHajnali hat tájt, amikor a város még nem tudni mit akar magával, a Duna ködéből előbb bújik ki a nap, mintsem hogy a templ",
+        "ttft_ms": 69.9,
+        "stream_decode_tps": 183.1,
+        "ntok_stream": 256,
+        "chunks": 162
+      },
+      "en_logic": {
+        "ok": true,
+        "ct": 256,
+        "pt": 64,
+        "wall_s": 0.8149,
+        "wall_tps": 314.14,
+        "text_snip": "## The Answer\n\n**The ball costs $0.05 (5 cents), and the bat costs $1.05.**\n\nCheck: $1.05 + $0.05 = $1.10 ✓ and $1.05 − $0.05 = $1.00 ✓\n\n## ",
+        "ttft_ms": 477.0,
+        "stream_decode_tps": 802.6,
+        "ntok_stream": 256,
+        "chunks": 30
+      }
+    },
+    "conc": {
+      "1": {
+        "N": 1,
+        "wall_window_s": 0.756,
+        "total_tokens": 128,
+        "agg_tps": 169.2,
+        "per_req_median_tps": 169.3,
+        "per_req_tps": [
+          169.34
+        ]
+      },
+      "2": {
+        "N": 2,
+        "wall_window_s": 0.972,
+        "total_tokens": 256,
+        "agg_tps": 263.4,
+        "per_req_median_tps": 144.4,
+        "per_req_tps": [
+          131.72,
+          157.13
+        ]
+      },
+      "4": {
+        "N": 4,
+        "wall_window_s": 1.514,
+        "total_tokens": 512,
+        "agg_tps": 338.1,
+        "per_req_median_tps": 112.4,
+        "per_req_tps": [
+          104.98,
+          170.34,
+          119.89,
+          84.59
+        ]
+      },
+      "8": {
+        "N": 8,
+        "wall_window_s": 1.817,
+        "total_tokens": 1024,
+        "agg_tps": 563.5,
+        "per_req_median_tps": 103.4,
+        "per_req_tps": [
+          77.26,
+          105.07,
+          112.36,
+          70.48,
+          101.77,
+          80.85,
+          114.2,
+          119.59
+        ]
+      }
+    }
+  },
+  "pfb1": {
+    "single": {
+      "hu_moe": {
+        "ok": true,
+        "ct": 256,
+        "pt": 76,
+        "wall_s": 1.2721,
+        "wall_tps": 201.25,
+        "text_snip": "**Mi a Mixture-of-Experts (MoE)?**\n\nA hagyományos transzformer-modellekben minden rétegben ugyanaz a nagy neurális háló (úgy called feed-for",
+        "ttft_ms": 384.0,
+        "stream_decode_tps": 354.2,
+        "ntok_stream": 256,
+        "chunks": 83
+      },
+      "hu_math": {
+        "ok": true,
+        "ct": 256,
+        "pt": 96,
+        "wall_s": 0.8596,
+        "wall_tps": 297.83,
+        "text_snip": "## Megoldás lépésről lépésre\n\n**1. lépés – Az első nap teljesítménye**\n\nAz első napon az út 35%-a teljesült:\n\n$$0{,}35 \\cdot 120\\ \\text{km} ",
+        "ttft_ms": 180.8,
+        "stream_decode_tps": 475.1,
+        "ntok_stream": 256,
+        "chunks": 54
+      },
+      "code_py": {
+        "ok": true,
+        "ct": 256,
+        "pt": 91,
+        "wall_s": 1.1246,
+        "wall_tps": 227.64,
+        "text_snip": "## Megoldás\n\nA klasszikus **veres (stack) alapú** megközelítés: minden nyitó zárójelnél pushed-olunk, minden zárójelnél ellenőrizzük, hogy a",
+        "ttft_ms": 331.4,
+        "stream_decode_tps": 682.5,
+        "ntok_stream": 256,
+        "chunks": 37
+      },
+      "hu_nothink": {
+        "ok": true,
+        "ct": 256,
+        "pt": 91,
+        "wall_s": 1.5799,
+        "wall_tps": 162.03,
+        "text_snip": "# Kikötői reggel\n\nHajnali hat tájt, amikor a városlakók még alszanak, a Duna ködéből előbújik a kikötő toronyóra, és lassan, mintha szipogná",
+        "ttft_ms": 69.8,
+        "stream_decode_tps": 159.6,
+        "ntok_stream": 256,
+        "chunks": 186
+      },
+      "en_logic": {
+        "ok": true,
+        "ct": 256,
+        "pt": 64,
+        "wall_s": 0.8189,
+        "wall_tps": 312.62,
+        "text_snip": "## The Answer\n\n**The ball costs $0.05 (5 cents), and the bat costs $1.05.**\n\nCheck: $1.05 + $0.05 = $1.10 ✓ and $1.05 − $0.05 = $1.00 ✓\n\n## ",
+        "ttft_ms": 481.8,
+        "stream_decode_tps": 876.9,
+        "ntok_stream": 256,
+        "chunks": 28
+      }
+    },
+    "conc": {
+      "1": {
+        "N": 1,
+        "wall_window_s": 0.82,
+        "total_tokens": 128,
+        "agg_tps": 156.1,
+        "per_req_median_tps": 156.2,
+        "per_req_tps": [
+          156.16
+        ]
+      },
+      "2": {
+        "N": 2,
+        "wall_window_s": 0.902,
+        "total_tokens": 256,
+        "agg_tps": 283.8,
+        "per_req_median_tps": 155.4,
+        "per_req_tps": [
+          141.92,
+          168.89
+        ]
+      },
+      "4": {
+        "N": 4,
+        "wall_window_s": 1.36,
+        "total_tokens": 512,
+        "agg_tps": 376.5,
+        "per_req_median_tps": 145.4,
+        "per_req_tps": [
+          143.39,
+          171.76,
+          147.44,
+          94.2
+        ]
+      },
+      "8": {
+        "N": 8,
+        "wall_window_s": 1.676,
+        "total_tokens": 1024,
+        "agg_tps": 610.9,
+        "per_req_median_tps": 106.9,
+        "per_req_tps": [
+          89.02,
+          103.04,
+          123.36,
+          76.41,
+          100.73,
+          117.94,
+          110.67,
+          157.43
+        ]
+      }
+    }
+  }
+}

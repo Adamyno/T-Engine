@@ -504,24 +504,54 @@ __global__ void __launch_bounds__(256) k_hcu_pf2(const uint4* __restrict__ q, co
             const int r = i / (LOWRANK / 8), c8 = i % (LOWRANK / 8);
             const bool ok = r < m;
             const unsigned sa = (unsigned)__cvta_generic_to_shared(&hsb[buf][r][c8 * 8]);
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
+            {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(hh + (size_t)(t0 + (ok ? r : 0)) * LOWRANK + c8 * 8), 16, (int)(ok ? 16 : 0));
+#else
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
                          "l"(hh + (size_t)(t0 + (ok ? r : 0)) * LOWRANK + c8 * 8), "r"(ok ? 16 : 0));
+#endif
+}
         }
         if (tid < 8 * NT * HC) {
             const bool ok = tid / HC < m;
             const unsigned sa = (unsigned)__cvta_generic_to_shared(&rinvb[buf][tid / HC][tid % HC]);
-            asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(sa), "l"(rinvg + (size_t)t0 * HC + (ok ? tid : 0)),
+            {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(rinvg + (size_t)t0 * HC + (ok ? tid : 0)), 4, (int)(ok ? 4 : 0));
+#else
+    asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(sa), "l"(rinvg + (size_t)t0 * HC + (ok ? tid : 0)),
                          "r"(ok ? 4 : 0));
+#endif
+}
         }
-        asm volatile("cp.async.commit_group;");
+        {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.commit_group;");
+#endif
+}
     };
     const int step = gridDim.y * 8 * NT;
     if (blockIdx.y * 8 * NT < C) stage(blockIdx.y * 8 * NT, 0);
     int buf = 0;
     for (int t0 = blockIdx.y * 8 * NT; t0 < C; t0 += step, buf ^= 1) {
         const int m = min(8 * NT, C - t0);
-        if (t0 + step < C) { stage(t0 + step, buf ^ 1); asm volatile("cp.async.wait_group 1;"); }
-        else asm volatile("cp.async.wait_group 0;");
+        if (t0 + step < C) { stage(t0 + step, buf ^ 1); {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.wait_group 1;");
+#endif
+} }
+        else {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.wait_group 0;");
+#endif
+}
         __syncthreads();
         __half (*hs)[LOWRANK + 8] = hsb[buf];
         float (*rinv)[HC] = rinvb[buf];
@@ -648,31 +678,67 @@ __global__ void __launch_bounds__(256, MINB) k_hcu_pf1(const uint4* __restrict__
             const int r = i / (LOWRANK / 8), c8 = i % (LOWRANK / 8);
             const bool ok = r < m;
             const unsigned sa = (unsigned)__cvta_generic_to_shared(&hsb[buf][r][c8 * 8]);
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
+            {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(hh + (size_t)(t0 + (ok ? r : 0)) * LOWRANK + c8 * 8), 16, (int)(ok ? 16 : 0));
+#else
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
                          "l"(hh + (size_t)(t0 + (ok ? r : 0)) * LOWRANK + c8 * 8), "r"(ok ? 16 : 0));
+#endif
+}
         }
         if (tid < 8 * NT * HC) {
             const bool ok = tid / HC < m;
             const unsigned sa = (unsigned)__cvta_generic_to_shared(&rinvb[buf][tid / HC][tid % HC]);
-            asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(sa), "l"(rinvg + (size_t)t0 * HC + (ok ? tid : 0)),
+            {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(rinvg + (size_t)t0 * HC + (ok ? tid : 0)), 4, (int)(ok ? 4 : 0));
+#else
+    asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(sa), "l"(rinvg + (size_t)t0 * HC + (ok ? tid : 0)),
                          "r"(ok ? 4 : 0));
+#endif
+}
         }
         for (int i = tid; i < 8 * NT * HC * 8; i += 256) {  // R: [row][stream][8 pieces of 4 floats]
             const int r = i / (HC * 8), si = (i / 8) % HC, pc = i % 8;
             const bool ok = r < m;
             const unsigned sa = (unsigned)__cvta_generic_to_shared(&rsb[buf][r][si][pc * 4]);
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
+            {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(R + (size_t)(t0 + (ok ? r : 0)) * RW + si * H + blockIdx.x * 32 + pc * 4), 16, (int)(ok ? 16 : 0));
+#else
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
                          "l"(R + (size_t)(t0 + (ok ? r : 0)) * RW + si * H + blockIdx.x * 32 + pc * 4), "r"(ok ? 16 : 0));
+#endif
+}
         }
-        asm volatile("cp.async.commit_group;");
+        {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.commit_group;");
+#endif
+}
     };
     const int step = gridDim.y * 8 * NT;
     if (blockIdx.y * 8 * NT < C) stage(blockIdx.y * 8 * NT, 0);
     int buf = 0;
     for (int t0 = blockIdx.y * 8 * NT; t0 < C; t0 += step, buf ^= 1) {
         const int m = min(8 * NT, C - t0);
-        if (t0 + step < C) { stage(t0 + step, buf ^ 1); asm volatile("cp.async.wait_group 1;"); }
-        else asm volatile("cp.async.wait_group 0;");
+        if (t0 + step < C) { stage(t0 + step, buf ^ 1); {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.wait_group 1;");
+#endif
+} }
+        else {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.wait_group 0;");
+#endif
+}
         __syncthreads();
         __half (*hs)[LOWRANK + 8] = hsb[buf];
         float (*rinv)[HC] = rinvb[buf];
@@ -778,8 +844,12 @@ __global__ void __launch_bounds__(256, MINB) k_hcu_pf1(const uint4* __restrict__
 // token tiles' chains). W16: the weight fragments converted to fp16 once (64 registers) instead of per stage.
 // dynamic shared memory: hcu3_smem<NT, NST>(); grid (HCU_TILES / 8, row splits), 256 threads
 __device__ __forceinline__ void hcu3_mma(uint32_t c[2], const uint32_t a[4], uint32_t b0, uint32_t b1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::m16_f16_f16(c, a, b0, b1);
+#else
     asm("mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%0,%1}, {%2,%3,%4,%5}, {%6,%7}, {%0,%1};"
         : "+r"(c[0]), "+r"(c[1]) : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 template <int NT, int NST> __host__ __device__ constexpr int hcu3_smem() {
     return NST * (8 * NT * (LOWRANK + 8) * 2 + 8 * NT * HC * 4 + 8 * NT * HC * 32 * 4) + 2 * 8 * NT * 32 * 2 * 2;
@@ -833,25 +903,49 @@ __global__ void __launch_bounds__(256, MINB) k_hcu_pf3(const uint4* __restrict__
                 const int r = i / (LOWRANK / 8), c8 = i % (LOWRANK / 8);
                 const bool ok = r < m;
                 const unsigned sa = (unsigned)__cvta_generic_to_shared(hsb + ((size_t)b * TR + r) * HS + c8 * 8);
-                asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
+                {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(hh + (size_t)(t0 + (ok ? r : 0)) * LOWRANK + c8 * 8), 16, (int)(ok ? 16 : 0));
+#else
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
                              "l"(hh + (size_t)(t0 + (ok ? r : 0)) * LOWRANK + c8 * 8), "r"(ok ? 16 : 0));
+#endif
+}
             }
             if (tid < TR * HC) {
                 const bool ok = tid / HC < m;
                 const unsigned sa = (unsigned)__cvta_generic_to_shared(rinvb + (size_t)b * TR * HC + tid);
-                asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(sa), "l"(rinvg + (size_t)t0 * HC + (ok ? tid : 0)),
+                {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(rinvg + (size_t)t0 * HC + (ok ? tid : 0)), 4, (int)(ok ? 4 : 0));
+#else
+    asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(sa), "l"(rinvg + (size_t)t0 * HC + (ok ? tid : 0)),
                              "r"(ok ? 4 : 0));
+#endif
+}
             }
             for (int i = tid; i < TR * HC * 8; i += 256) {  // R: [row][stream][8 pieces], piece pc at pc ^ h(row, stream)
                 const int r = i / (HC * 8), sj = (i / 8) % HC, pc = i % 8;
                 const bool ok = r < m;
                 const int ps = pc ^ (((r >> 1) & 3) | ((sj & 1) << 2));
                 const unsigned sa = (unsigned)__cvta_generic_to_shared(rsb + (((size_t)b * TR + r) * HC + sj) * 32 + ps * 4);
-                asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
+                {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(sa), (const void*)(R + (size_t)(t0 + (ok ? r : 0)) * RW + sj * H + d0 + pc * 4), 16, (int)(ok ? 16 : 0));
+#else
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa),
                              "l"(R + (size_t)(t0 + (ok ? r : 0)) * RW + sj * H + d0 + pc * 4), "r"(ok ? 16 : 0));
+#endif
+}
             }
         }
-        asm volatile("cp.async.commit_group;");
+        {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.commit_group;");
+#endif
+}
     };
     // the x / xh tile of iteration it (buffer it & 1) to global memory: TR rows x (4 x-pieces + 4 xh runs) of 16 bytes
     const int cb = d0 & ~63, b5 = (d0 >> 5) & 1;
@@ -878,7 +972,13 @@ __global__ void __launch_bounds__(256, MINB) k_hcu_pf3(const uint4* __restrict__
     for (int p = 0; p < NST - 1; p++) stage(p, p);
     for (int it = 0; it < niter; it++) {
         const int b = it % NST;
-        asm volatile("cp.async.wait_group %0;" ::"n"(NST - 2));
+        {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+    asm volatile("cp.async.wait_group %0;" ::"n"(NST - 2));
+#endif
+}
         __syncthreads();  // stage it landed; buffer (it - 1) % NST and the out tile (it - 1) & 1 are complete / free
         flush_out(it - 1);
         stage(it + NST - 1, (it + NST - 1) % NST);
@@ -962,7 +1062,13 @@ __global__ void __launch_bounds__(256, MINB) k_hcu_pf3(const uint4* __restrict__
             xho[tok * 32 + run * 8 + inner] = to_xh(xv);
         }
     }
+    {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
     asm volatile("cp.async.wait_group 0;");
+#endif
+}
     __syncthreads();
     flush_out(niter - 1);
 }

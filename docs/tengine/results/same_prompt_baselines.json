@@ -1,0 +1,375 @@
+{
+  "strata_1gpu_q4kxl": {
+    "warmup_s_incl_load": 197.1,
+    "hu_moe": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.884,
+      "prompt_tokens": 76,
+      "completion_tokens": 256,
+      "wall_tps": 88.77,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 76,
+        "prompt_ms": 343.8,
+        "prompt_per_token_ms": 4.524,
+        "prompt_per_second": 221.1,
+        "predicted_n": 256,
+        "predicted_ms": 2530.9,
+        "predicted_per_token_ms": 9.886,
+        "predicted_per_second": 101.1,
+        "draft_n": 126,
+        "draft_n_accepted": 102
+      },
+      "text_snip": "**Mi az MoE?**\nA hagyományos (pl. transzformer alapú) nyelvi modellben minden token ugyanazokon a számítási egységeken – úgynevezett feed-forward hálózatokon – ",
+      "rep2_wall_tps": 109.64
+    },
+    "hu_math": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.461,
+      "prompt_tokens": 96,
+      "completion_tokens": 256,
+      "wall_tps": 104.0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 96,
+        "prompt_ms": 353.1,
+        "prompt_per_token_ms": 3.678,
+        "prompt_per_second": 271.9,
+        "predicted_n": 256,
+        "predicted_ms": 2100.3,
+        "predicted_per_token_ms": 8.204,
+        "predicted_per_second": 121.9,
+        "draft_n": 136,
+        "draft_n_accepted": 121
+      },
+      "text_snip": "## Megoldás lépésről lépésre\n\n**Adatok:**\n- A teljes út: 120 km\n- Első nap: a teljes út 35%-a\n- Második nap: 12 km-rel több, mint az első napon\n- Harmadik nap: ",
+      "rep2_wall_tps": 121.71
+    },
+    "code_py": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.484,
+      "prompt_tokens": 91,
+      "completion_tokens": 256,
+      "wall_tps": 103.06,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 91,
+        "prompt_ms": 346.6,
+        "prompt_per_token_ms": 3.809,
+        "prompt_per_second": 262.6,
+        "predicted_n": 256,
+        "predicted_ms": 2129.6,
+        "predicted_per_token_ms": 8.319,
+        "predicted_per_second": 120.2,
+        "draft_n": 131,
+        "draft_n_accepted": 121
+      },
+      "text_snip": "",
+      "rep2_wall_tps": 113.21
+    },
+    "hu_nothink": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.971,
+      "prompt_tokens": 91,
+      "completion_tokens": 256,
+      "wall_tps": 86.18,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 91,
+        "prompt_ms": 356.3,
+        "prompt_per_token_ms": 3.915,
+        "prompt_per_second": 255.4,
+        "predicted_n": 256,
+        "predicted_ms": 2606.3,
+        "predicted_per_token_ms": 10.181,
+        "predicted_per_second": 98.2,
+        "draft_n": 108,
+        "draft_n_accepted": 75
+      },
+      "text_snip": "Hajnalban a Duna ködéből lassan, mintha valaki óvatosan tépné a szövetet, előbújnak a kikötő megrongált vasoszlopai. A mólók kövei nedvesek és csupa zuzmó, a ví",
+      "rep2_wall_tps": 95.57
+    },
+    "en_logic": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.894,
+      "prompt_tokens": 64,
+      "completion_tokens": 256,
+      "wall_tps": 88.46,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 64,
+        "prompt_ms": 324.4,
+        "prompt_per_token_ms": 5.069,
+        "prompt_per_second": 197.3,
+        "predicted_n": 256,
+        "predicted_ms": 2552.9,
+        "predicted_per_token_ms": 9.972,
+        "predicted_per_second": 100.3,
+        "draft_n": 138,
+        "draft_n_accepted": 96
+      },
+      "text_snip": "",
+      "rep2_wall_tps": 105.42
+    }
+  },
+  "strata_2gpu_q4kxl": {
+    "warmup_s_incl_load": 38.8,
+    "hu_moe": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.365,
+      "prompt_tokens": 76,
+      "completion_tokens": 256,
+      "wall_tps": 108.26,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 76,
+        "prompt_ms": 399.5,
+        "prompt_per_token_ms": 5.257,
+        "prompt_per_second": 190.2,
+        "predicted_n": 256,
+        "predicted_ms": 1957.6,
+        "predicted_per_token_ms": 7.647,
+        "predicted_per_second": 130.8,
+        "draft_n": 133,
+        "draft_n_accepted": 104
+      },
+      "text_snip": "",
+      "rep2_wall_tps": 129.25
+    },
+    "hu_math": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.203,
+      "prompt_tokens": 96,
+      "completion_tokens": 256,
+      "wall_tps": 116.22,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 96,
+        "prompt_ms": 402.6,
+        "prompt_per_token_ms": 4.194,
+        "prompt_per_second": 238.5,
+        "predicted_n": 256,
+        "predicted_ms": 1793.3,
+        "predicted_per_token_ms": 7.005,
+        "predicted_per_second": 142.8,
+        "draft_n": 141,
+        "draft_n_accepted": 120
+      },
+      "text_snip": "## Megoldás lépésről lépésre\n\n**Adatok:**\n- A teljes út: 120 km\n- Első nap: a teljes út 35%-a\n- Második nap: 12 km-rel több, mint az első napon\n- Harmadik nap: ",
+      "rep2_wall_tps": 141.72
+    },
+    "code_py": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.337,
+      "prompt_tokens": 91,
+      "completion_tokens": 256,
+      "wall_tps": 109.55,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 91,
+        "prompt_ms": 401.8,
+        "prompt_per_token_ms": 4.415,
+        "prompt_per_second": 226.5,
+        "predicted_n": 256,
+        "predicted_ms": 1928.2,
+        "predicted_per_token_ms": 7.532,
+        "predicted_per_second": 132.8,
+        "draft_n": 140,
+        "draft_n_accepted": 108
+      },
+      "text_snip": "## Megoldás\n\nA klasszikus **verem (stack)** alapú megközelítés: minden nyitó zárójelt pusholunk, minden zárójelnél ellenőrizzük, hogy a verem tetején az ahhoz t",
+      "rep2_wall_tps": 130.61
+    },
+    "hu_nothink": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.596,
+      "prompt_tokens": 91,
+      "completion_tokens": 256,
+      "wall_tps": 98.61,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 91,
+        "prompt_ms": 400.6,
+        "prompt_per_token_ms": 4.402,
+        "prompt_per_second": 227.2,
+        "predicted_n": 256,
+        "predicted_ms": 2188.5,
+        "predicted_per_token_ms": 8.549,
+        "predicted_per_second": 117.0,
+        "draft_n": 125,
+        "draft_n_accepted": 80
+      },
+      "text_snip": "Hajnalban, még mielőtt a harangok megszólaltak volna, a Duna ködéből előbújó napfény aranyfonalakkal szőtte át a kikötőváros utcáit. A mólók mentén ringatózó ko",
+      "rep2_wall_tps": 115.24
+    },
+    "en_logic": {
+      "endpoint": "v1/chat/completions",
+      "rc_ok": true,
+      "wall_s": 2.364,
+      "prompt_tokens": 64,
+      "completion_tokens": 256,
+      "wall_tps": 108.28,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 64,
+        "prompt_ms": 362.6,
+        "prompt_per_token_ms": 5.666,
+        "prompt_per_second": 176.5,
+        "predicted_n": 256,
+        "predicted_ms": 1995.0,
+        "predicted_per_token_ms": 7.793,
+        "predicted_per_second": 128.3,
+        "draft_n": 123,
+        "draft_n_accepted": 99
+      },
+      "text_snip": "## The answer\n\n**The ball costs $0.05 (5 cents), and the bat costs $1.05.**\n\nCheck: $1.05",
+      "rep2_wall_tps": 126.29
+    }
+  },
+  "llamacpp_2gpu_q4kxl_fullgpu": {
+    "hu_moe": {
+      "runs": [
+        {
+          "wall_tps": 74.19,
+          "pred_tps": 80.7,
+          "ct": 256,
+          "pt": 62,
+          "wall_s": 3.451
+        },
+        {
+          "wall_tps": 78.85,
+          "pred_tps": 81.6,
+          "ct": 256,
+          "pt": 62,
+          "wall_s": 3.247
+        },
+        {
+          "wall_tps": 79.8,
+          "pred_tps": 81.5,
+          "ct": 256,
+          "pt": 62,
+          "wall_s": 3.208
+        }
+      ],
+      "med_wall_tps": 78.85,
+      "med_pred_tps": 81.5
+    },
+    "hu_math": {
+      "runs": [
+        {
+          "wall_tps": 77.64,
+          "pred_tps": 80.7,
+          "ct": 256,
+          "pt": 82,
+          "wall_s": 3.297
+        },
+        {
+          "wall_tps": 78.77,
+          "pred_tps": 81.5,
+          "ct": 256,
+          "pt": 82,
+          "wall_s": 3.25
+        },
+        {
+          "wall_tps": 80.16,
+          "pred_tps": 82.0,
+          "ct": 256,
+          "pt": 82,
+          "wall_s": 3.194
+        }
+      ],
+      "med_wall_tps": 78.77,
+      "med_pred_tps": 81.5
+    },
+    "code_py": {
+      "runs": [
+        {
+          "wall_tps": 78.36,
+          "pred_tps": 81.9,
+          "ct": 256,
+          "pt": 77,
+          "wall_s": 3.267
+        },
+        {
+          "wall_tps": 79.44,
+          "pred_tps": 82.0,
+          "ct": 256,
+          "pt": 77,
+          "wall_s": 3.222
+        },
+        {
+          "wall_tps": 80.21,
+          "pred_tps": 81.9,
+          "ct": 256,
+          "pt": 77,
+          "wall_s": 3.192
+        }
+      ],
+      "med_wall_tps": 79.44,
+      "med_pred_tps": 81.9
+    },
+    "hu_nothink": {
+      "runs": [
+        {
+          "wall_tps": 78.08,
+          "pred_tps": 81.3,
+          "ct": 256,
+          "pt": 80,
+          "wall_s": 3.279
+        },
+        {
+          "wall_tps": 78.84,
+          "pred_tps": 81.4,
+          "ct": 256,
+          "pt": 80,
+          "wall_s": 3.247
+        },
+        {
+          "wall_tps": 79.98,
+          "pred_tps": 81.7,
+          "ct": 256,
+          "pt": 80,
+          "wall_s": 3.201
+        }
+      ],
+      "med_wall_tps": 78.84,
+      "med_pred_tps": 81.4
+    },
+    "en_logic": {
+      "runs": [
+        {
+          "wall_tps": 78.72,
+          "pred_tps": 81.4,
+          "ct": 256,
+          "pt": 50,
+          "wall_s": 3.252
+        },
+        {
+          "wall_tps": 78.66,
+          "pred_tps": 81.1,
+          "ct": 256,
+          "pt": 50,
+          "wall_s": 3.255
+        },
+        {
+          "wall_tps": 79.55,
+          "pred_tps": 81.3,
+          "ct": 256,
+          "pt": 50,
+          "wall_s": 3.218
+        }
+      ],
+      "med_wall_tps": 78.72,
+      "med_pred_tps": 81.3
+    }
+  }
+}

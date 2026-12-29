@@ -561,9 +561,16 @@ void Worker::trunk_batch_sp(int n, unsigned selmask) {
             if (nr > 0) {
                 hc_rows(*next, Rb + (size_t)o0 * RW, injb + (size_t)o0 * HC, agq_x_, xho, nr, ps);
                 k_xh_to_x<<<64, 256, 0, ps>>>(xho, agq_x_, (size_t)nr * H / 2);
+#ifdef QE_SM75_PORT
+                // T-Engine sm_75: k_rows_q requests RQ_SMEM (101,376 B) which exceeds Turing's 64 KiB/block shared
+                // memory limit; compute the router logits from the bf16 activations agq_x_ via rows8 (gemv_w8_rows).
+                rows8(ml->router8, agq_x_, H, agq_rlog_, RROWS, nr, ps);
+                KCHK("agq router");
+#else
                 k_x_to_r8<<<nr, H / 16, 0, ps>>>(agq_x_, H, H, agq_r8_, agq_r8s_);
                 k_rows_q<<<dim3((nr + RQ_TB - 1) / RQ_TB, (ml->router8.n + RQ_NB - 1) / RQ_NB), 256, RQ_SMEM, ps>>>(
                     ml->router8.q, ml->router8.s, H, ml->router8.n, agq_r8_, agq_r8s_, agq_rlog_, RROWS, nr);
+#endif
                 k_topk_rows<<<nr, NE, 0, ps>>>(agq_rlog_, 1, gsel_ + (size_t)o0 * TOPK, gw_ + (size_t)o0 * TOPK, gsh_ + o0, nullptr, nr);
                 int8_t* const xq = reinterpret_cast<int8_t*>(xho);
                 k_xh_to_q<64><<<nr, H / 16, 0, ps>>>(xho, xq, reinterpret_cast<float2*>(xq + H));

@@ -47,7 +47,11 @@ __device__ __forceinline__ void gu_q_job(const PfJob& pj, int rh, const int* __r
             for (int p2 = 0; p2 < 2; p2++) {
                 const int p = 2 * st_h + p2, ps = p ^ ((st_r & 1) << 2);
                 const unsigned dst = (unsigned)__cvta_generic_to_shared(&xs[b][st_r][ps * 16]);
-                asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(xrow + ks * KS + p * 16));
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(xrow + ks * KS + p * 16), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(xrow + ks * KS + p * 16));
+#endif
             }
         }
         // the token's scales: L2 only (.cg / ld.cg), never L1. They live in the XH rows k_xh_to_q quantized in place
@@ -57,14 +61,30 @@ __device__ __forceinline__ void gu_q_job(const PfJob& pj, int rh, const int* __r
         if ((int)threadIdx.x < 8 * NTT) {
             if constexpr (SUB == 2) {
                 const unsigned dst = (unsigned)__cvta_generic_to_shared(&ss[b][threadIdx.x][0]);
-                asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(srow + ks * SUB));
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(srow + ks * SUB), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(srow + ks * SUB));
+#endif
             } else {
 #pragma unroll
                 for (int s = 0; s < SUB; s++) ss[b][threadIdx.x][s] = __ldcg(srow + ks * SUB + s);
             }
         }
-        if (MB) asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];" ::"r"(bar + 8 * b) : "memory");
-        else asm volatile("cp.async.commit_group;");
+                if (MB) {
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                ((void)0);
+            #else
+                asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];" ::"r"(bar + 8 * b) : "memory");
+            #endif
+        }
+                else {
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                __threadfence_block();
+            #else
+                asm volatile("cp.async.commit_group;");
+            #endif
+        }
     };
     static_assert(!MB || G == 64, "MB: the scales go by cp.async (SUB == 2)");
     if (MB) {
@@ -146,10 +166,20 @@ __device__ __forceinline__ void gu_q_job(const PfJob& pj, int rh, const int* __r
         }
         if (MB) mb_wait(bar + 8 * b, (ks / NST) & 1);
         else {
-            asm volatile("cp.async.wait_group %0;" ::"n"(NST - 2));
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group %0;" ::"n"(NST - 2));
+#endif
             __syncthreads();
             if (ks + NST - 1 < NKS) stage(ks + NST - 1);
-            else asm volatile("cp.async.commit_group;");  // keep the group count in step
+            else {
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                    __threadfence_block();
+                #else
+                    asm volatile("cp.async.commit_group;");
+                #endif  // keep the group count in step
+            }
         }
         uint32_t ci[WT][NTT][4];  // integer sums of the current activation group (+ M)
 #pragma unroll
@@ -239,7 +269,11 @@ __device__ __forceinline__ void gu_q_job(const PfJob& pj, int rh, const int* __r
             }
         }
     }
-    asm volatile("cp.async.wait_group 0;");
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
     __syncthreads();  // the next job of this block restages the buffers
 #pragma unroll
     for (int a = 0; a < WT; a++) {
@@ -500,7 +534,11 @@ __device__ __forceinline__ void dn2_job(const PfJob* __restrict__ jobs, int job,
         const int k = i / (R * 8), r = (i >> 3) % R, p = i & 7;
         const unsigned char* src = actb + (size_t)(pjs[k].aoff + (r < pn ? r : 0)) * GRP * 2 + p * 16;
         const unsigned dst = (unsigned)__cvta_generic_to_shared(xs + (k * DN2_TT + r) * 128 + ((p ^ (r & 7)) * 16));
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(src), 16, (int)(16));
+#else
         asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(src));
+#endif
     }
     for (int i = threadIdx.x; i < ngj * R; i += blockDim.x) {
         const int k = i / R, r = i % R;
@@ -508,9 +546,17 @@ __device__ __forceinline__ void dn2_job(const PfJob* __restrict__ jobs, int job,
         const unsigned dst = (unsigned)__cvta_generic_to_shared(xsc + k * DN2_TT + r);
         // (review2 L3) the 8 scale bytes through L2 only (.cg, 16-byte slot, src-size 8: the rest zero-filled): the row was
         // fp16 activations until k_act_to_q rewrote it in place, so an L1 line of the old bytes must not serve it
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(src), 16, (int)(8));
+#else
         asm volatile("cp.async.cg.shared.global [%0], [%1], 16, 8;" ::"r"(dst), "l"(src));
+#endif
     }
-    asm volatile("cp.async.commit_group;");
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.commit_group;");
+#endif
     // first step's weights while the activations land
     constexpr int NT = H / 16, TPW = NT / 8;  // tiles, tiles per warp
     const int nst = TPW * ngj;
@@ -542,7 +588,11 @@ __device__ __forceinline__ void dn2_job(const PfJob* __restrict__ jobs, int job,
     uint4 wn0, wn1;
     float sn0, sn8;
     ldw(0, wn0, wn1, wn2, wn3, sn0, sn8);
-    asm volatile("cp.async.wait_group 0;");
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
     __syncthreads();
     float acc[NTT][4];
     for (int it = 0; it < nst; it++) {

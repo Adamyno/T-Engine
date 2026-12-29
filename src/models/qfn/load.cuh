@@ -6,8 +6,14 @@
 template <class F>
 static cudaError_t smem_raise(int dev, F* k, int bytes) {
     static auto* lim = new SmemLimits;
+#ifdef QE_SM75_PORT
+    bytes = QE75_CAP_SMEM(reinterpret_cast<const void*>(k), bytes);
+#endif
+#ifdef QE_SM75_PORT
+    bytes = QE75_CAP_SMEM(reinterpret_cast<const void*>(k), bytes);
+#endif
     return lim->raise(dev, reinterpret_cast<const void*>(k), bytes,
-                      [&] { return cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes); });
+                      [&] { return cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k), bytes)); });
 }
 std::atomic<bool> g_lookup_off{false};
 static thread_local bool g_load_oom_throw = false;  // [q4-hogfix] (set_load_oom_throw)
@@ -442,6 +448,12 @@ int8_t* Worker::rows8_ws(const W8& w, int ldx, int m, cudaStream_t st) {
     return reinterpret_cast<int8_t*>(pfact_);
 }
 void Worker::rows8(const W8& w, const bf16* x, int ldx, float* y, int ldy, int m, cudaStream_t st, bool preq) {
+#ifdef QE_SM75_PORT
+    // T-Engine sm_75: RQ_SMEM (99 KiB) exceeds Turing 64 KiB opt-in; use upstream W8 row fallback directly
+    gemv_w8_rows(w, x, ldx, y, ldy, m, st);
+    return;
+#endif
+
     const size_t need = (size_t)m * w.k + (size_t)m * (w.k / 128) * 8;
     if (!rows8_ws(w, ldx, m, st)) {
         if (preq) { fprintf(stderr, "rows8: preq without a workspace\n"); abort(); }
@@ -449,9 +461,9 @@ void Worker::rows8(const W8& w, const bf16* x, int ldx, float* y, int ldy, int m
         return;
     }
     if (!rq_attr_) {
-        CUDA_CHECK(cudaFuncSetAttribute(k_rows_qt<4>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)rq_smem<4>()));
-        CUDA_CHECK(cudaFuncSetAttribute(k_rows_qt<3>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)rq_smem<3>()));
-        CUDA_CHECK(cudaFuncSetAttribute(k_rows_qt<2>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)rq_smem<2>()));
+        CUDA_CHECK(cudaFuncSetAttribute(k_rows_qt<4>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_rows_qt<4>), (int)rq_smem<4>())));
+        CUDA_CHECK(cudaFuncSetAttribute(k_rows_qt<3>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_rows_qt<3>), (int)rq_smem<3>())));
+        CUDA_CHECK(cudaFuncSetAttribute(k_rows_qt<2>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_rows_qt<2>), (int)rq_smem<2>())));
         CUDA_CHECK(cudaDeviceGetAttribute(&rq_sms_, cudaDevAttrMultiProcessorCount, dev_));
     }
     rq_attr_ = true;
@@ -491,7 +503,7 @@ void Worker::rows8(const W8& w, const bf16* x, int ldx, float* y, int ldy, int m
 #endif
     if (ta == 4 && rq_mb && !rm_off_) {
         if (!rm_attr_) {  // (review2 L1) the opt-in refused: fall back to k_rows_qt<4> (bit-identical), not a fatal error
-            const cudaError_t e = cudaFuncSetAttribute(k_rows_qm<0, 2>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)RM_SMEM);
+            const cudaError_t e = cudaFuncSetAttribute(k_rows_qm<0, 2>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_rows_qm<0, 2>), (int)RM_SMEM));
             if (e != cudaSuccess) {
                 cudaGetLastError();
                 rm_off_ = true;
@@ -508,7 +520,11 @@ void Worker::rows8(const W8& w, const bf16* x, int ldx, float* y, int ldy, int m
     else k_rows_qt<2><<<grid, 256, rq_smem<2>(), st>>>(w.q, w.s, w.k, w.n, xq, xs, y, ldy, m);
 }
 static const bool g_kchk = env_int("FLASH_KCHK", 0);
+#ifdef QE_SM75_PORT
+#define KCHK(name) do { if (g_kchk) { cudaError_t e_ = cudaDeviceSynchronize(); if (e_ == cudaSuccess) e_ = cudaGetLastError(); if (e_ != cudaSuccess) { fprintf(stderr, "T-Engine KCHK kernel %s: %s\n", name, cudaGetErrorString(e_)); exit(1); } } } while (0)
+#else
 #define KCHK(name) do { if (g_kchk) { cudaError_t e_ = cudaDeviceSynchronize(); if (e_ != cudaSuccess) { fprintf(stderr, "kernel %s: %s\n", name, cudaGetErrorString(e_)); exit(1); } } } while (0)
+#endif
 
 // Several workers whose kernels wait on each other on one card (TP ranks sharing a card: a TP4 test on 3 cards,
 // devices 0,1,2,2): a spin-waiting kernel of one rank can hold every SM while the peer rank's producer kernel waits for
@@ -1329,11 +1345,11 @@ Worker::Worker(const Plan& p, int device, const Comm& comm, int max_ctx) : p_(p)
     // tiles) measured slower that way and keep gemv_w8_kernel. FLASH_W8V=0: off
     if (env_int("FLASH_W8V", 0)) gemv_w8v_set(1, 1, 256, 512);  // engine 5.21 -> 5.24 ms: default off
 #endif
-    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)TA_SMEM));
-    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)TB_SMEM));
-    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)TB_SMEM));
-    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2, false, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)TB_SMEM));
-    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2, true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)TB_SMEM));
+    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_attn_tc), (int)TA_SMEM)));
+    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_attn_tc2<2>), (int)TB_SMEM)));
+    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_attn_tc2<2, true>), (int)TB_SMEM)));
+    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2, false, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_attn_tc2<2, false, true>), (int)TB_SMEM)));
+    CUDA_CHECK(cudaFuncSetAttribute(k_qsa_attn_tc2<2, true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_qsa_attn_tc2<2, true, true>), (int)TB_SMEM)));
     ::dn_chunk_init();
     ctr_.seq = (unsigned*)dalloc(4);
     ctr_.done = (unsigned*)dalloc(8);
@@ -1343,7 +1359,7 @@ Worker::Worker(const Plan& p, int device, const Comm& comm, int max_ctx) : p_(p)
     ctr_.epoch = (unsigned*)dalloc(4);
     comm_bind_ll_scrub(ctr_, comm_, p_.rank);
     ctr_.ready = (unsigned*)dalloc(4096 * 4);
-    CUDA_CHECK(cudaFuncSetAttribute(k_dn_rec, cudaFuncAttributeMaxDynamicSharedMemorySize, (128 * 128 + 256) * 4));
+    CUDA_CHECK(cudaFuncSetAttribute(k_dn_rec, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((k_dn_rec), (128 * 128 + 256) * 4)));
 }
 
 // test hook FLASH_TEST_VRAM_HOG_MB=n: after load every card allocates all its free memory but n MB and keeps it (a

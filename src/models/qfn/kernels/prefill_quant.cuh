@@ -19,16 +19,24 @@ constexpr float kQMagic = 12582912.f;  // 1.5 * 2^23
 constexpr uint32_t kQMagicBits = 0x4B400000u;
 
 __device__ __forceinline__ void q_mma(uint32_t c[4], const uint32_t a[4], uint32_t b0, uint32_t b1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::m16k32_s8(c, a, b0, b1);
+#else
     asm(
         "mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
         : "+r"(c[0]), "+r"(c[1]), "+r"(c[2]), "+r"(c[3])
         : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 __device__ __forceinline__ void q_mma_init(uint32_t c[4], const uint32_t a[4], uint32_t b0, uint32_t b1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::m16k32_s8_init(c, a, b0, b1, kQMagicBits);
+#else
     asm(
         "mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%10,%10,%10,%10};"
         : "=r"(c[0]), "=r"(c[1]), "=r"(c[2]), "=r"(c[3])
         : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1), "r"(kQMagicBits));
+#endif
 }
 // 4 nibbles (u = w + 8 at bits 0, 8, 16, 24) -> 4 signed int8 bytes w
 __device__ __forceinline__ uint32_t q_nib4(uint32_t q) {
@@ -361,7 +369,11 @@ __global__ void __launch_bounds__(256, 1) k_rows_qt(const uint4* __restrict__ wq
             const int T = min(nb0 + tl_, ntile - 1);
             const uint4* src = wq + ((size_t)T * gl + ks * 4) * 32 + w;
             const unsigned dst = (unsigned)__cvta_generic_to_shared(sw_(b) + pc * 16);
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(src));
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(src), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(src));
+#endif
         }
         // x: 128 tokens x 8 pieces; 1024 pieces, 4 per thread; piece p of row r at p ^ ((r & 1) << 2)
 #pragma unroll
@@ -369,14 +381,26 @@ __global__ void __launch_bounds__(256, 1) k_rows_qt(const uint4* __restrict__ wq
             const int pc = threadIdx.x + 256 * i, r = pc >> 3, p = pc & 7;
             const int t = min(t0 + r, m - 1);
             const unsigned dst = (unsigned)__cvta_generic_to_shared(sx_(b) + r * 128 + ((p ^ ((r & 1) << 2)) * 16));
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(xq + (size_t)t * K + ks * 128 + p * 16));
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(xq + (size_t)t * K + ks * 128 + p * 16), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(xq + (size_t)t * K + ks * 128 + p * 16));
+#endif
         }
         if (threadIdx.x < RQ_TB) {
             const int t = min(t0 + (int)threadIdx.x, m - 1);
             const unsigned dst = (unsigned)__cvta_generic_to_shared(ss_(b) + threadIdx.x);
-            asm volatile("cp.async.ca.shared.global [%0], [%1], 8;" ::"r"(dst), "l"(xsc + (size_t)t * nks + ks));
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(xsc + (size_t)t * nks + ks), 8, (int)(8));
+#else
+        asm volatile("cp.async.ca.shared.global [%0], [%1], 8;" ::"r"(dst), "l"(xsc + (size_t)t * nks + ks));
+#endif
         }
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
         asm volatile("cp.async.commit_group;");
+#endif
     };
     float acc[TA][4][4];
 #pragma unroll
@@ -386,13 +410,29 @@ __global__ void __launch_bounds__(256, 1) k_rows_qt(const uint4* __restrict__ wq
 #pragma unroll
     for (int s = 0; s < RQ_NST - 1; s++)
         if (s < nks) stage(s);
-        else asm volatile("cp.async.commit_group;");
+                else {
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                __threadfence_block();
+            #else
+                asm volatile("cp.async.commit_group;");
+            #endif
+        }
     for (int ks = 0; ks < nks; ks++) {
         const int b = ks % RQ_NST;
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
         asm volatile("cp.async.wait_group %0;" ::"n"(RQ_NST - 2));
+#endif
         __syncthreads();
         if (ks + RQ_NST - 1 < nks) stage(ks + RQ_NST - 1);
-        else asm volatile("cp.async.commit_group;");
+                else {
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                __threadfence_block();
+            #else
+                asm volatile("cp.async.commit_group;");
+            #endif
+        }
         // weight scales of this stage (rows g, g + 8 of the warp's 4 tiles)
         float sw0[TA], sw8[TA];
 #pragma unroll
@@ -446,7 +486,11 @@ __global__ void __launch_bounds__(256, 1) k_rows_qt(const uint4* __restrict__ wq
             }
         }
     }
-    asm volatile("cp.async.wait_group 0;");
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
 #pragma unroll
     for (int a = 0; a < TA; a++) {
         const int T = nb0 + TA * wn + a;
@@ -501,8 +545,12 @@ __global__ void __launch_bounds__(256, 1) k_rows_qm(const uint4* __restrict__ wq
     const unsigned bar0 = wss0 + NST * RM_WSS;      // full[NST], empty[NST]
     if (threadIdx.x == 0)
         for (int b = 0; b < NST; b++) {
+            #if !defined(__CUDA_ARCH__) || __CUDA_ARCH__ >= 800
             asm volatile("mbarrier.init.shared.b64 [%0], %1;" ::"r"(bar0 + 8 * b), "r"(256));
+            #endif
+            #if !defined(__CUDA_ARCH__) || __CUDA_ARCH__ >= 800
             asm volatile("mbarrier.init.shared.b64 [%0], %1;" ::"r"(bar0 + 8 * (NST + b)), "r"(8));
+            #endif
         }
     // per-thread load sources (stage 0) and shared destinations (buffer 0)
     const uint4* wsrc[TA];
@@ -530,15 +578,37 @@ __global__ void __launch_bounds__(256, 1) k_rows_qm(const uint4* __restrict__ wq
         const unsigned bo = (unsigned)((ks % NST) * RM_STAGE);
 #pragma unroll
         for (int i = 0; i < TA; i++)
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(wdst[i] + bo), "l"(wsrc[i] + ks * 128));
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(wdst[i] + bo), (const void*)(wsrc[i] + ks * 128), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(wdst[i] + bo), "l"(wsrc[i] + ks * 128));
+#endif
 #pragma unroll
         for (int i = 0; i < 4; i++)
-            asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(xdst[i] + bo), "l"(xsrc[i] + ks * 128));
-        if (threadIdx.x < RQ_TB) asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(sdst + bo), "l"(ssrc + 2 * ks));
-        if (V == 2 && threadIdx.x >= 240)
-            asm volatile("cp.async.ca.shared.global [%0], [%1], 16;" ::"r"(wss0 + (unsigned)((ks % NST) * RM_WSS) + (threadIdx.x - 240) * 16),
-                         "l"(wssrc + ks * 16));
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(xdst[i] + bo), (const void*)(xsrc[i] + ks * 128), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(xdst[i] + bo), "l"(xsrc[i] + ks * 128));
+#endif
+                if (threadIdx.x < RQ_TB) {
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                ::qe_sm75::cp_async_sync((uint32_t)(sdst + bo), (const void*)(ssrc + 2 * ks), 4, (int)(4));
+            #else
+                asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(sdst + bo), "l"(ssrc + 2 * ks));
+            #endif
+        }
+        if (V == 2 && threadIdx.x >= 240) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                ::qe_sm75::cp_async_sync((uint32_t)(wss0 + (unsigned)((ks % NST) * RM_WSS) + (threadIdx.x - 240) * 16), (const void*)(wssrc + ks * 16), 16, (int)(16));
+#else
+                asm volatile("cp.async.ca.shared.global [%0], [%1], 16;" ::"r"(wss0 + (unsigned)((ks % NST) * RM_WSS) + (threadIdx.x - 240) * 16), "l"(wssrc + ks * 16));
+#endif
+            }
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ((void)0);
+#else
         asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];" ::"r"(bar0 + 8 * (ks % NST)) : "memory");
+#endif
     };
     float acc[TA][4][4];
 #pragma unroll
@@ -572,7 +642,11 @@ __global__ void __launch_bounds__(256, 1) k_rows_qm(const uint4* __restrict__ wq
                 wn8[a] = wsp[a][kn * 16 + 8];
             }
         }
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __syncthreads();
+#else
         rm_wait(bar0 + 8 * b, (ks / NST) & 1, NSL);
+#endif
         uint32_t ci[TA][4][4];
         const unsigned char* wsm = rq_smem + b * RM_STAGE;
         const unsigned char* xsm = wsm + NB * 128;
@@ -622,7 +696,9 @@ __global__ void __launch_bounds__(256, 1) k_rows_qm(const uint4* __restrict__ wq
         }
         // this warp is done with buffer b
         __syncwarp();
+        #if !defined(__CUDA_ARCH__) || __CUDA_ARCH__ >= 800
         if (lane == 0) asm volatile("mbarrier.arrive.shared.b64 _, [%0];" ::"r"(bar0 + 8 * (NST + b)) : "memory");
+        #endif
 #pragma unroll
         for (int j = 0; j < 4; j++) {
             const float m0 = -kQMagic * sx0[j], m1 = -kQMagic * sx1[j];
@@ -637,7 +713,13 @@ __global__ void __launch_bounds__(256, 1) k_rows_qm(const uint4* __restrict__ wq
         // refill: stage ks + NST - 1 into the buffer of stage ks - 1, once every warp is done with ks - 1
         const int nx = ks + NST - 1;
         if (nx < nks) {
-            if (ks >= 1) rm_wait(bar0 + 8 * (NST + (ks - 1) % NST), ((ks - 1) / NST) & 1, NSL);
+            if (ks >= 1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                __syncthreads();
+#else
+                rm_wait(bar0 + 8 * (NST + (ks - 1) % NST), ((ks - 1) / NST) & 1, NSL);
+#endif
+            }
             stage(nx);
         }
     }
@@ -916,7 +998,11 @@ __global__ void __launch_bounds__(QP_W * 32, 1) k_qsa_pfsel(const float* __restr
                     unsigned char* dp = scl ? rb + 2 * QP_KT * (HD / 2) + ((size_t)kv * QP_KT + key) * 16
                                             : rb + ((size_t)kv * QP_KT + key) * (HD / 2) + c * 16;
                     const unsigned dst = (unsigned)__cvta_generic_to_shared(dp);
-                    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(dst), "l"(src), "r"(msk ? 16 : 0));
+                    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(src), 16, (int)(msk ? 16 : 0));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(dst), "l"(src), "r"(msk ? 16 : 0));
+#endif
                 }
             }
             if (threadIdx.x < QP_KT) {
@@ -940,7 +1026,11 @@ __global__ void __launch_bounds__(QP_W * 32, 1) k_qsa_pfsel(const float* __restr
                     kv_rowp<false>(km, kc, vc, ks, vs, rb0, msk ? kr : 0, kvh, k8, v8, s0, s1);
                     const uint8_t* src = (kv ? v8 : k8) + c * 16;
                     const unsigned dst = (unsigned)__cvta_generic_to_shared(rb + ((size_t)kv * QP_KT + key) * HD + c * 16);
-                    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(dst), "l"(src), "r"(msk ? 16 : 0));
+                    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(src), 16, (int)(msk ? 16 : 0));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(dst), "l"(src), "r"(msk ? 16 : 0));
+#endif
                 }
             }
             if (threadIdx.x < 2 * QP_KT) {
@@ -953,11 +1043,19 @@ __global__ void __launch_bounds__(QP_W * 32, 1) k_qsa_pfsel(const float* __restr
                 kv_rowp(km, kc, vc, ks, vs, rb0, msk ? kr : 0, kvh, k8, v8, s0, s1);
                 const float* src = kv ? s1 : s0;
                 const unsigned dst = (unsigned)__cvta_generic_to_shared(rm + kv * QP_KT + key);
-                asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(dst), "l"(src), "r"(msk ? 4 : 0));
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(src), 4, (int)(msk ? 4 : 0));
+#else
+        asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;" ::"r"(dst), "l"(src), "r"(msk ? 4 : 0));
+#endif
                 if (kv == 0) rm[2 * QP_KT + key] = __uint_as_float(msk);
             }
         }
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
         asm volatile("cp.async.commit_group;");
+#endif
     };
     // ring slot of `tile` -> fp16 buffer buf (fp8 widened exactly; scales x 256)
     auto convert = [&](int tile, int buf) {
@@ -1013,7 +1111,11 @@ __global__ void __launch_bounds__(QP_W * 32, 1) k_qsa_pfsel(const float* __restr
     float m0 = -INFINITY, m1 = -INFINITY, l0 = 0.f, l1 = 0.f;
 #pragma unroll
     for (int s2 = 0; s2 < QP_NST - 1; s2++) issue(tile0 + s2);
-    asm volatile("cp.async.wait_group %0;" ::"n"(QP_NST - 2));
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group %0;" ::"n"(QP_NST - 2));
+#endif
     __syncthreads();
     if (tile0 < tile1) convert(tile0, 0);
     __syncthreads();
@@ -1119,12 +1221,20 @@ __global__ void __launch_bounds__(QP_W * 32, 1) k_qsa_pfsel(const float* __restr
                 mma16(o[2 * dp + 1], a, b[2], b[3]);
             }
         }
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
         asm volatile("cp.async.wait_group %0;" ::"n"(QP_NST - 2));
+#endif
         __syncthreads();
         if (tile + 1 < tile1) convert(tile + 1, buf ^ 1);
         __syncthreads();
     }
-    asm volatile("cp.async.wait_group 0;");
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
 #pragma unroll
     for (int x = 1; x <= 2; x <<= 1) {
         l0 += __shfl_xor_sync(0xffffffffu, l0, x);

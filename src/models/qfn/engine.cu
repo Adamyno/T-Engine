@@ -1,3 +1,4 @@
+#include "common/qe_sm75_smem_cap.h"
 // Qwen3.8-Flash-Next worker: loading of one card's slice and the decode forward (see engine.h).
 #include <cstdarg>
 #include "../../common/env.h"

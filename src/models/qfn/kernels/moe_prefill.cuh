@@ -110,8 +110,16 @@ __global__ void __launch_bounds__(256) k_moe_gu_pf2(const PfJob* __restrict__ jo
             const __half* xrow = x + (size_t)tl[pj.off + t0 + (st_r < m ? st_r : 0)] * H + st_p * 8;
             auto stage = [&](int ch, int b) {
                 const unsigned dst = (unsigned)__cvta_generic_to_shared(&xs[b][st_r][st_p * 8]);
-                asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(xrow + (size_t)ch * 64));
-                asm volatile("cp.async.commit_group;");
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        ::qe_sm75::cp_async_sync((uint32_t)(dst), (const void*)(xrow + (size_t)ch * 64), 16, (int)(16));
+#else
+        asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(xrow + (size_t)ch * 64));
+#endif
+                #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.commit_group;");
+#endif
             };
             float acc[2][NT][4];
 #pragma unroll
@@ -127,9 +135,17 @@ __global__ void __launch_bounds__(256) k_moe_gu_pf2(const PfJob* __restrict__ jo
                     stage(ch + 1, b ^ 1);
                     wn0 = __ldg(qp0 + (size_t)(ch + 1) * 32);
                     wn1 = __ldg(qp1 + (size_t)(ch + 1) * 32);
-                    asm volatile("cp.async.wait_group 1;");
+                    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 1;");
+#endif
                 } else {
-                    asm volatile("cp.async.wait_group 0;");
+                    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+#else
+        asm volatile("cp.async.wait_group 0;");
+#endif
                 }
                 __syncthreads();
                 const int gi = ch >> 1;
