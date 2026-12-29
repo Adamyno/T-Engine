@@ -170,9 +170,12 @@ def main():
 
     subprocess.run(["python3", "-c", f"import ctypes; ctypes.CDLL({str(BDIR / 'libqglimmer.so')!r}); print('ctypes.CDLL OK')"],
                    check=True, env={**env, "CUDA_VISIBLE_DEVICES": ""})
+    subprocess.run([os.environ.get("CC", "cc"), "-shared", "-fPIC", "-O2", "-o", str(BDIR / "nocore.so"),
+                    str(REPO / "tools" / "tengine" / "nocore.c")], check=True, timeout=30)
     print("BUILD OK:")
     print(f"  CLI: {BDIR / 'glimmer_run'}")
     print(f"  lib: {BDIR / 'libqglimmer.so'}")
+    print(f"  nocore: {BDIR / 'nocore.so'}")
 
 
 if __name__ == "__main__":
