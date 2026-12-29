@@ -24,7 +24,8 @@ if [[ ! -f "$SO" ]]; then
   exit 2
 fi
 
-mkdir -p "$BDIR/tmp" "$BDIR/logs"
+mkdir -p "$BDIR/tmp" "$BDIR/logs" "$BDIR/cache"
+export XDG_CACHE_HOME="$BDIR/cache"
 NCORE="${TENGINE_NOCORE_SO:-$BDIR/nocore.so}"
 if [[ ! -f "$NCORE" ]]; then
   NCORE="$BDIR/nocore.so"

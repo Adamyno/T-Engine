@@ -22,7 +22,8 @@ if [[ ! -f "$SO" ]]; then
   exit 2
 fi
 
-mkdir -p "$BDIR/tmp" "$BDIR/logs"
+mkdir -p "$BDIR/tmp" "$BDIR/logs" "$BDIR/cache"
+export XDG_CACHE_HOME="$BDIR/cache"
 if [[ ! -f "$BDIR/nocore.so" ]]; then
   cc -shared -fPIC -O2 -o "$BDIR/nocore.so" "$REPO/tools/tengine/nocore.c"
 fi
