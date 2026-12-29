@@ -196,6 +196,10 @@ def main():
         candidates.sort(key=lambda x: x[0])
         prio, body, cwd = candidates[0]
         extra = ["-DQE_SM75_PORT=1"]
+        if is_nv:
+            extra += ["-Xcompiler", "-ffunction-sections,-fdata-sections"]
+        else:
+            extra += ["-ffunction-sections", "-fdata-sections"]
         if obj_name in ("main.cpp.o", "capi.cpp.o", "build_id.cpp.o") and "-DQE_Q35=1" not in body:
             extra.append("-DQE_Q35=1")
         if src.suffix == ".cu" and "-DQE_Q35=1" not in body and "models/qfn/" in rel_sub:
