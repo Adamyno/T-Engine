@@ -4,12 +4,16 @@
 
 <h3 align="center">Modern LLMs at full speed on 2018 Turing GPUs.</h3>
 <p align="center">RTX 2080 Ti 22 GB (sm_75) · NVLink · Qwen4 MoE &amp; Muse Glimmer Dense · CUDA 13</p>
+<p align="center"><a href="https://adamyno.github.io/T-Engine/"><strong>🌐 Project Website, Documentation &amp; Live Benchmarks → adamyno.github.io/T-Engine</strong></a></p>
+<p align="center"><a href="https://adamyno.github.io/T-Engine/"><strong>🌐 Project Website, Documentation &amp; Live Benchmarks → adamyno.github.io/T-Engine</strong></a></p>
 
 <p align="center">
-  <a href="#models">Models</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quant-quality">Quant Quality</a> · <a href="#hardware">Hardware</a> · <a href="docs/SM75-PORTING.md">sm_75 Porting</a> · <a href="#support">Support</a>
+  <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="#models">Models</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quant-quality">Quant Quality</a> · <a href="#hardware">Hardware</a> · <a href="docs/SM75-PORTING.md">sm_75 Porting</a> · <a href="#support">Support</a>
 </p>
 
 <p align="center">
+  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/🌐_Website-adamyno.github.io%2FT--Engine-2dd4bf" alt="Project Website"></a>
+  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/🌐_Website-adamyno.github.io%2FT--Engine-2dd4bf" alt="Project Website"></a>
   <img src="https://img.shields.io/badge/arch-sm__75%20(Turing)-2dd4bf" alt="Architecture sm_75">
   <img src="https://img.shields.io/badge/GPUs-RTX%202080%20Ti%2022GB-76b900" alt="RTX 2080 Ti 22GB">
   <img src="https://img.shields.io/badge/license-MIT%20(port)-blue" alt="MIT port license">

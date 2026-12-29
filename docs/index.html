@@ -43,6 +43,7 @@
           <div class="cta-grid">
             <a class="btn btn-primary" href="qwen4.html">Qwen4 MoE benchmarks</a>
             <a class="btn btn-violet" href="muse.html">Muse 30B Dense benchmarks</a>
+            <a class="btn" href="topology.html">🖥️ Topology benchmarks (NVLink vs PCIe)</a>
             <a class="btn" href="quality.html">Quant quality (PPL · KL · Top-1)</a>
             <a class="btn btn-coffee" href="support.html">☕ Support development</a>
           </div>
@@ -53,6 +54,10 @@
         </div>
       </div>
     </section>
+
+    <div class="banner banner-info" style="margin-top:8px;margin-bottom:22px;">
+      <b>🆕 New on the site — Multi-GPU Topology &amp; Community Benchmarks:</b> NVLink pair (<code>1,2</code>) vs NVLink-less PCIe pair (<code>0,1</code>) vs all 3 cards (<code>0,1,2</code>) vs hybrid <code>pp_prefill</code>/<code>pptp</code> layouts, bit-exactness across interconnects, and community port integrations from <code>DmtryJS</code> (Mistral 5 Nano included). <a href="topology.html"><b>Open Topology Benchmarks →</b></a>
+    </div>
 
     <h2>Benchmark highlights</h2>
     <div class="banner banner-warn"><b>Never mix MoE and Dense t/s numbers:</b> Qwen4-35B-A3B is a <b>MoE</b> model with ~<b>3B</b> active parameters per token. Muse Glimmer 30B is a <b>DENSE</b> model with ~<b>30B</b> active parameters per token (~10× more weight traffic per step!). Keep their tables separate.</div>
