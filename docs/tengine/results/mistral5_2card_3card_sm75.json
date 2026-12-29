@@ -1,0 +1,950 @@
+{
+ "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview (rev 8b1fcd46)",
+ "license": "Mistral 5 Ecosystem Open-Weight License",
+ "hardware": "3x RTX 2080 Ti 22 GB (sm_75); NVLink only between physical GPU1 and GPU2; GPU2 PCIe x8, GPU0/GPU1 PCIe x16",
+ "protocol": "NVLink only between physical GPU1 and GPU2; GPU0 PCIe-only (no P2P to 1/2 -> host RAM staging). NG=3 holds all weights on 3 cards (default cold=0); NG=2 on 2x22GB keeps least-used experts in host RAM automatically (M5_COLD_KEEP_GB default).",
+ "config_summary": {
+  "NG3_ORDER_1,2,0": {
+   "chosen_ck": null,
+   "chosen_kv": "split"
+  },
+  "NG3_ORDER_0,1,2": {
+   "chosen_ck": null,
+   "chosen_kv": "split"
+  },
+  "NG2_NVLINK_1,2": {
+   "chosen_ck": null,
+   "chosen_kv": "split"
+  },
+  "NG2_PCIE_0,1": {
+   "chosen_ck": null,
+   "chosen_kv": "split"
+  }
+ },
+ "cli_runs": {
+  "NG3_ORDER_1,2,0|smoke_ckNone_kvsplit": {
+   "rc": 0,
+   "wall_s": 11.12,
+   "plain_tps": 260.4,
+   "ms_per_step": 3.8405,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 767.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp0_code_py_r1": {
+   "rc": 0,
+   "wall_s": 11.12,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.6,
+   "ms_per_step": 3.8515,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 746.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp0_code_py_r2": {
+   "rc": 0,
+   "wall_s": 11.11,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.5,
+   "ms_per_step": 3.8539,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 752.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp0_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 11.11,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.0,
+   "ms_per_step": 3.8607,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 1378.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp0_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 11.11,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.2,
+   "ms_per_step": 3.8578,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 1389.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp3_code_py_r1": {
+   "rc": 0,
+   "wall_s": 14.13,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 316.4,
+   "draft_per_step": 2.098,
+   "prefill_tps": 757.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp3_code_py_r2": {
+   "rc": 0,
+   "wall_s": 13.12,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 315.8,
+   "draft_per_step": 2.098,
+   "prefill_tps": 767.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp3_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 13.12,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 323.8,
+   "draft_per_step": 2.207,
+   "prefill_tps": 1339.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_1,2,0|mtp3_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 13.11,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 323.1,
+   "draft_per_step": 2.207,
+   "prefill_tps": 1349.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|smoke_ckNone_kvsplit": {
+   "rc": 0,
+   "wall_s": 10.1,
+   "plain_tps": 259.8,
+   "ms_per_step": 3.8498,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 747.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp0_code_py_r1": {
+   "rc": 0,
+   "wall_s": 11.11,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.7,
+   "ms_per_step": 3.8508,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 774.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp0_code_py_r2": {
+   "rc": 0,
+   "wall_s": 11.11,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.6,
+   "ms_per_step": 3.8517,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 776.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp0_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 11.12,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.7,
+   "ms_per_step": 3.8506,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 1360.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp0_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 11.12,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 259.7,
+   "ms_per_step": 3.8513,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 1390.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp3_code_py_r1": {
+   "rc": 0,
+   "wall_s": 13.12,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 315.0,
+   "draft_per_step": 2.098,
+   "prefill_tps": 729.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp3_code_py_r2": {
+   "rc": 0,
+   "wall_s": 13.12,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 314.8,
+   "draft_per_step": 2.098,
+   "prefill_tps": 708.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp3_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 13.11,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 325.7,
+   "draft_per_step": 2.207,
+   "prefill_tps": 1332.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG3_ORDER_0,1,2|mtp3_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 13.12,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 326.0,
+   "draft_per_step": 2.207,
+   "prefill_tps": 1307.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|smoke_ckNone_kvsplit": {
+   "rc": 0,
+   "wall_s": 25.21,
+   "plain_tps": 116.8,
+   "ms_per_step": 8.5585,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 144.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: 2 cards: steps exchange from card to card (P2P), prompts from card to card (P2P) (GB/s into a card while all pull at once: P2P 43.0, host memory 4.9, in a short turn 30.7 and 3.4; measured now, 76 ms)",
+    "mistral5: card 0: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp0_code_py_r1": {
+   "rc": 0,
+   "wall_s": 23.18,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 125.7,
+   "ms_per_step": 7.9572,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 141.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp0_code_py_r2": {
+   "rc": 0,
+   "wall_s": 19.13,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 125.7,
+   "ms_per_step": 7.9579,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 141.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp0_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 20.14,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 103.6,
+   "ms_per_step": 9.6534,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 186.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp0_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 20.14,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 103.6,
+   "ms_per_step": 9.6538,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 186.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 213 of 512 routed experts per layer in host RAM (9.28 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 210 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp3_code_py_r1": {
+   "rc": 0,
+   "wall_s": 23.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 119.5,
+   "draft_per_step": 2.169,
+   "prefill_tps": 124.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp3_code_py_r2": {
+   "rc": 0,
+   "wall_s": 23.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 119.7,
+   "draft_per_step": 2.169,
+   "prefill_tps": 124.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp3_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 23.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 82.8,
+   "draft_per_step": 2.207,
+   "prefill_tps": 167.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_NVLINK_1,2|mtp3_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 23.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 82.7,
+   "draft_per_step": 2.207,
+   "prefill_tps": 167.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 233 of 512 routed experts per layer in host RAM (10.15 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 7.7 GB/s: 72 for 8,192 tokens, 8 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 1: prompts copy up to 80 of a layer's 230 experts in host RAM into VRAM ahead of it (134 MB, 6.2 GB/s: 56 for 8,192 tokens, 0 for 1,000; M5_COLD_AHEAD=0: none)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|smoke_ckNone_kvsplit": {
+   "rc": 0,
+   "wall_s": 17.14,
+   "plain_tps": 136.3,
+   "ms_per_step": 7.335,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 178.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp0_code_py_r1": {
+   "rc": 0,
+   "wall_s": 18.13,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 142.8,
+   "ms_per_step": 7.0043,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 178.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp0_code_py_r2": {
+   "rc": 0,
+   "wall_s": 18.13,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 142.8,
+   "ms_per_step": 7.0037,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 178.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp0_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 18.13,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 118.8,
+   "ms_per_step": 8.4172,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 227.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp0_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 18.13,
+   "mtp": 0,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": 118.8,
+   "ms_per_step": 8.4157,
+   "draft_tps": null,
+   "draft_per_step": null,
+   "prefill_tps": 228.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 209 of 512 routed experts per layer in host RAM (9.11 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp3_code_py_r1": {
+   "rc": 0,
+   "wall_s": 21.14,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 138.8,
+   "draft_per_step": 2.169,
+   "prefill_tps": 155.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 0: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp3_code_py_r2": {
+   "rc": 0,
+   "wall_s": 22.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 138.7,
+   "draft_per_step": 2.169,
+   "prefill_tps": 155.0,
+   "prefill_tokens": 42,
+   "info_lines": [
+    "mistral5: card 1: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 0: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp3_hu_math_r1": {
+   "rc": 0,
+   "wall_s": 22.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 94.5,
+   "draft_per_step": 2.207,
+   "prefill_tps": 203.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  },
+  "NG2_PCIE_0,1|mtp3_hu_math_r2": {
+   "rc": 0,
+   "wall_s": 22.15,
+   "mtp": 3,
+   "chosen_ck": null,
+   "chosen_kv": "split",
+   "plain_tps": null,
+   "ms_per_step": null,
+   "draft_tps": 95.3,
+   "draft_per_step": 2.207,
+   "prefill_tps": 203.0,
+   "prefill_tokens": 81,
+   "info_lines": [
+    "mistral5: card 0: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: card 1: 230 of 512 routed experts per layer in host RAM (10.02 GiB pinned; the least routed by moe_heat.h; M5_COLD, M5_COLD_KEEP_GB)",
+    "mistral5: prompt exchanges through host memory by the copy engines (M5_XZC=0)",
+    "mistral5: card 0: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)",
+    "mistral5: card 1: decode steps keep the 22 experts in host RAM of every layer that they used last in the scratch of the prompts (M5_COLD_FOLLOW)"
+   ],
+   "err_lines": [],
+   "tail": []
+  }
+ },
+ "http_smoke": {
+  "NG2_HTTP_1,2": {
+   "ready": true,
+   "ready_s": 24.0,
+   "process_exited_early": false,
+   "requests": [
+    {
+     "name": "code",
+     "http_ok": true,
+     "wall_s": 1.79,
+     "usage": {
+      "prompt_tokens": 33,
+      "completion_tokens": 162,
+      "total_tokens": 195,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 98
+      }
+     },
+     "wall_tps": 90.53,
+     "content_preview": "```python\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range(2, int(n**0.5) + 1):\n        if n % d == 0:\n            return False\n    return True\n```",
+     "reasoning_preview": "I need respond to user: \"Write a Python function `is_prime(n: int) -> bool`. Keep it short.\" I'll provide concise code. Should think about correctness, edge cases. I should output short function perhaps:\n\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range\n\nConsidering the limited time, I have to stop thinking here and give the answer directly, based on my reasoning"
+    },
+    {
+     "name": "hu_math",
+     "http_ok": true,
+     "wall_s": 2.78,
+     "usage": {
+      "prompt_tokens": 77,
+      "completion_tokens": 200,
+      "total_tokens": 277,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 98
+      }
+     },
+     "wall_tps": 71.9,
+     "content_preview": "Az első napon a táv 35%-át tette meg:\n\n\\[\n120 \\cdot 0{,}35 = 42\\text{ km}\n\\]\n\nA második napon 12 km-rel többet ment:\n\n\\[\n42 + 12 = 54\\text{ km}\n\\]\n\nÍgy a harmadik napon:\n\n\\[\n120 - 42 - 54 = \\boxed{24\\text{ km}}\n\\]\n\n**A harmadik napon 24 km-t tett",
+     "reasoning_preview": "I need respond in Hungarian. Should solve. Should be careful: total 120 km over 3 days. First day 35% of route = 0.35*120=42 km. Second day 12 km more than first =54 km. Third =120-42-54=24 km. Should present concise with steps. Check arithmetic:\n\nConsidering the limited time, I have to stop thinking here and give the answer directly, based on my reasoning so far."
+    }
+   ],
+   "post_mem_mib": [
+    1,
+    1,
+    1
+   ],
+   "log_tail": [
+    "Claude Code's requests that ask for no reasoning (one message, no tools): effort low (QE_SIDE_EFFORT=0: the session's)",
+    "monitoring: http://127.0.0.1:9393/  (qetop, /api/stats, /metrics)",
+    "graph warm-up: 0.0s",
+    "[sched] queue-aware prefill split: prompts up to 4096 rows next: the decoders get 0.10 of the time after every pass; longer ones leave the decoders A / (A + W) of the time within [0.10, 0.50]; decoders' floor 0.10 over 2 s",
+    "[sched] several queued prompts share prefill batches",
+    "[server] ready: model mistral-5-nano-qengine, context 262144, max seats 32, kv vram, listening on 127.0.0.1:18421",
+    "[chat] slot 0 prompt 33 (cached 0, prefill 110 tok/s) | gen 162 @ 109.7 tok/s | stop | think 98, forced close (max_tokens, 27 tokens)",
+    "[stats] prompt eval time =     299.08 ms /    33 tokens (    9.06 ms per token,   110.34 tokens per second)",
+    "[stats]        eval time =    1476.84 ms /   162 tokens (    9.12 ms per token,   109.69 tokens per second)",
+    "[chat] slot 0 prompt 77 (cached 0, prefill 149 tok/s) | gen 200 @ 88.6 tok/s | length | think 98, forced close (max_tokens, 27 tokens)",
+    "[stats] prompt eval time =     516.24 ms /    77 tokens (    6.70 ms per token,   149.16 tokens per second)",
+    "[stats]        eval time =    2257.17 ms /   200 tokens (   11.29 ms per token,    88.61 tokens per second)"
+   ],
+   "server_tps_lines": [
+    "[chat] slot 0 prompt 33 (cached 0, prefill 110 tok/s) | gen 162 @ 109.7 tok/s | stop | think 98, forced close (max_tokens, 27 tokens)",
+    "[chat] slot 0 prompt 77 (cached 0, prefill 149 tok/s) | gen 200 @ 88.6 tok/s | length | think 98, forced close (max_tokens, 27 tokens)"
+   ]
+  },
+  "NG2_HTTP_1,2_MTP3": {
+   "ready": true,
+   "ready_s": 24.0,
+   "process_exited_early": false,
+   "requests": [
+    {
+     "name": "code",
+     "http_ok": true,
+     "wall_s": 1.68,
+     "usage": {
+      "prompt_tokens": 33,
+      "completion_tokens": 162,
+      "total_tokens": 195,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 98
+      }
+     },
+     "wall_tps": 96.54,
+     "content_preview": "```python\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range(2, int(n**0.5) + 1):\n        if n % d == 0:\n            return False\n    return True\n```",
+     "reasoning_preview": "I need respond to user: \"Write a Python function `is_prime(n: int) -> bool`. Keep it short.\" I'll provide concise code. Should think about correctness, edge cases. I should output short function perhaps:\n\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range\n\nConsidering the limited time, I have to stop thinking here and give the answer directly, based on my reasoning"
+    },
+    {
+     "name": "hu_math",
+     "http_ok": true,
+     "wall_s": 2.99,
+     "usage": {
+      "prompt_tokens": 77,
+      "completion_tokens": 200,
+      "total_tokens": 277,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 98
+      }
+     },
+     "wall_tps": 66.98,
+     "content_preview": "Az első napon a táv 35%-át tette meg:\n\n\\[\n120 \\cdot 0{,}35 = 42\\text{ km}\n\\]\n\nA második napon 12 km-rel többet ment:\n\n\\[\n42 + 12 = 54\\text{ km}\n\\]\n\nÍgy a harmadik napon:\n\n\\[\n120 - 42 - 54 = \\boxed{24\\text{ km}}\n\\]\n\n**A harmadik napon 24 km-t tett",
+     "reasoning_preview": "I need respond in Hungarian. Should solve. Should be careful: total 120 km over 3 days. First day 35% of route = 0.35*120=42 km. Second day 12 km more than first =54 km. Third =120-42-54=24 km. Should present concise with steps. Check arithmetic:\n\nConsidering the limited time, I have to stop thinking here and give the answer directly, based on my reasoning so far."
+    }
+   ],
+   "post_mem_mib": [
+    1,
+    1,
+    1
+   ],
+   "log_tail": [
+    "graph warm-up: 0.1s",
+    "[sched] queue-aware prefill split: prompts up to 4096 rows next: the decoders get 0.10 of the time after every pass; longer ones leave the decoders A / (A + W) of the time within [0.10, 0.50]; decoders' floor 0.10 over 2 s",
+    "[sched] several queued prompts share prefill batches",
+    "[server] ready: model mistral-5-nano-qengine, context 262144, max seats 32, kv vram, listening on 127.0.0.1:18423",
+    "[chat] slot 0 prompt 33 (cached 0, prefill 96 tok/s) | gen 162 @ 122.4 tok/s | stop | think 98, forced close (max_tokens, 27 tokens)",
+    "[stats] SpecDecoding metrics: Mean acceptance length: 3.16, Accepted throughput: 81.63 tokens/s, Drafted throughput: 98.25 tokens/s, Accepted: 108 tokens, Drafted: 130 tokens, Avg Draft acceptance rate: 83.1% (MTP 108/130, lookup 0/0, 50 steps)",
+    "[stats] prompt eval time =     342.79 ms /    33 tokens (   10.39 ms per token,    96.27 tokens per second)",
+    "[stats]        eval time =    1323.11 ms /   162 tokens (    8.17 ms per token,   122.44 tokens per second)",
+    "[chat] slot 0 prompt 77 (cached 0, prefill 132 tok/s) | gen 200 @ 83.5 tok/s | length | think 98, forced close (max_tokens, 27 tokens)",
+    "[stats] SpecDecoding metrics: Mean acceptance length: 2.46, Accepted throughput: 49.25 tokens/s, Drafted throughput: 60.52 tokens/s, Accepted: 118 tokens, Drafted: 145 tokens, Avg Draft acceptance rate: 81.4% (MTP 118/145, lookup 0/0, 81 steps)",
+    "[stats] prompt eval time =     581.97 ms /    77 tokens (    7.56 ms per token,   132.31 tokens per second)",
+    "[stats]        eval time =    2395.74 ms /   200 tokens (   11.98 ms per token,    83.48 tokens per second)"
+   ],
+   "server_tps_lines": [
+    "[chat] slot 0 prompt 33 (cached 0, prefill 96 tok/s) | gen 162 @ 122.4 tok/s | stop | think 98, forced close (max_tokens, 27 tokens)",
+    "[chat] slot 0 prompt 77 (cached 0, prefill 132 tok/s) | gen 200 @ 83.5 tok/s | length | think 98, forced close (max_tokens, 27 tokens)"
+   ]
+  },
+  "NG3_HTTP_1,2,0": {
+   "ready": true,
+   "ready_s": 16.0,
+   "process_exited_early": false,
+   "requests": [
+    {
+     "name": "code",
+     "http_ok": true,
+     "wall_s": 0.8,
+     "usage": {
+      "prompt_tokens": 33,
+      "completion_tokens": 162,
+      "total_tokens": 195,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 98
+      }
+     },
+     "wall_tps": 203.35,
+     "content_preview": "```python\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n```",
+     "reasoning_preview": "I need respond to user: \"Write a Python function `is_prime(n: int) -> bool`. Keep it short.\" I'll provide short function. Should think about correctness, concise. Could do:\n\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for i in range(2, int(n\n\nConsidering the limited time, I have to stop thinking here and give the answer directly, based on my reasoning so far."
+    },
+    {
+     "name": "hu_math",
+     "http_ok": true,
+     "wall_s": 0.87,
+     "usage": {
+      "prompt_tokens": 77,
+      "completion_tokens": 200,
+      "total_tokens": 277,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 98
+      }
+     },
+     "wall_tps": 228.72,
+     "content_preview": "Az első napon a táv 35%-át tette meg:\n\n\\[\n120 \\cdot 0{,}35 = 42\\text{ km}\n\\]\n\nA második napon 12 km-rel többet ment:\n\n\\[\n42 + 12 = 54\\text{ km}\n\\]\n\nÍgy a harmadik napon:\n\n\\[\n120 - 42 - 54 = \\boxed{24\\text{ km}}\n\\]\n\n**A harmadik napon 24 km-t tett",
+     "reasoning_preview": "I need respond in Hungarian. Should solve. Should be careful: total 120 km over 3 days. First day 35% of route = 0.35*120=42 km. Second day 12 km more than first =54 km. Third =120-42-54=24 km. Should present concise with steps. Check arithmetic:\n\nConsidering the limited time, I have to stop thinking here and give the answer directly, based on my reasoning so far."
+    }
+   ],
+   "post_mem_mib": [
+    1,
+    1,
+    1
+   ],
+   "log_tail": [
+    "Claude Code's requests that ask for no reasoning (one message, no tools): effort low (QE_SIDE_EFFORT=0: the session's)",
+    "monitoring: http://127.0.0.1:9393/  (qetop, /api/stats, /metrics)",
+    "graph warm-up: 0.0s",
+    "[sched] queue-aware prefill split: prompts up to 4096 rows next: the decoders get 0.10 of the time after every pass; longer ones leave the decoders A / (A + W) of the time within [0.10, 0.50]; decoders' floor 0.10 over 2 s",
+    "[sched] several queued prompts share prefill batches",
+    "[server] ready: model mistral-5-nano-qengine, context 262144, max seats 32, kv vram, listening on 127.0.0.1:18422",
+    "[chat] slot 0 prompt 33 (cached 0, prefill 400 tok/s) | gen 162 @ 231.1 tok/s | stop | think 98, forced close (max_tokens, 27 tokens)",
+    "[stats] prompt eval time =      82.42 ms /    33 tokens (    2.50 ms per token,   400.38 tokens per second)",
+    "[stats]        eval time =     700.93 ms /   162 tokens (    4.33 ms per token,   231.12 tokens per second)",
+    "[chat] slot 0 prompt 77 (cached 0, prefill 1914 tok/s) | gen 200 @ 242.1 tok/s | length | think 98, forced close (max_tokens, 27 tokens)",
+    "[stats] prompt eval time =      40.24 ms /    77 tokens (    0.52 ms per token,  1913.62 tokens per second)",
+    "[stats]        eval time =     826.04 ms /   200 tokens (    4.13 ms per token,   242.12 tokens per second)"
+   ],
+   "server_tps_lines": [
+    "[chat] slot 0 prompt 33 (cached 0, prefill 400 tok/s) | gen 162 @ 231.1 tok/s | stop | think 98, forced close (max_tokens, 27 tokens)",
+    "[chat] slot 0 prompt 77 (cached 0, prefill 1914 tok/s) | gen 200 @ 242.1 tok/s | length | think 98, forced close (max_tokens, 27 tokens)"
+   ]
+  }
+ }
+}
