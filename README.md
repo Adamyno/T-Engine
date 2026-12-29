@@ -213,9 +213,9 @@ Read the engineering notes: [docs/SM75-PORTING.md](docs/SM75-PORTING.md) · Inte
 
 ## 📋 Roadmap & open tasks (live on GitHub)
 
-Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno/T-Engine/issues/10)**, the **[Milestones progress bars](https://github.com/Adamyno/T-Engine/milestones)** (automatically update as issues close), or the **[open issues list](https://github.com/Adamyno/T-Engine/issues)** — every issue is assigned to `@Adamyno` with labels and acceptance criteria.
+Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno/T-Engine/issues/10)**, the **[Milestones progress bars](https://github.com/Adamyno/T-Engine/milestones)**, or the **[open issues list](https://github.com/Adamyno/T-Engine/issues)** — issues are assigned to `@Adamyno` with labels (`in-progress`, `parked` etc.) and measurable acceptance criteria.
 
-| Issue | Task | Milestone | Status |
+| Issue | Task | Track / Milestone | Status |
 |---|---|---|---|
 | [#1](https://github.com/Adamyno/T-Engine/issues/1) | [Qwen4] Canonical non-draft & DFlash2 speed matrix across 5 topologies + 1-GPU anchor | M1 | 🟡 In progress |
 | [#2](https://github.com/Adamyno/T-Engine/issues/2) | [Qwen4] Matched T-Engine vs DmtryJS cross-port benchmark on identical token IDs | M1 | 🟡 In progress |
@@ -223,14 +223,18 @@ Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno
 | [#4](https://github.com/Adamyno/T-Engine/issues/4) | [Mistral 5] Mistral 5 Nano (mistral5) sm_75 GPU & HTTP validation on 2 and 3 cards | M1 | 🟡 In progress |
 | [#5](https://github.com/Adamyno/T-Engine/issues/5) | [Quality] Qwen4 & Muse quant-quality matrix: KL/Top-1, pure MTP speed, long-context 32K–128K+ and packs | M1 | ⚪ Queued |
 | [#6](https://github.com/Adamyno/T-Engine/issues/6) | [Storage] Disk budget audit and cleanup plan — gated on 'fullos' + explicit owner approval | M1 | ⚪ Queued |
-| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek] dsv4 sm_75 CPU-only compile audit, kernel gap analysis and RAM/VRAM capacity plan | M2 | ⚪ Queued |
 | [#8](https://github.com/Adamyno/T-Engine/issues/8) | [llama-swap] Production tuning and monitoring of T-Engine models in llama-swap (SIGHUP reload only) | M1 | ⚪ Queued |
 | [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | ⚪ Queued |
 | [#11](https://github.com/Adamyno/T-Engine/issues/11) | [Upstream] Selective QEngine 2.7.2 integration for qfn, glimmer and server (preserve sm_75 guards and DmtryJS mistral5) | M1 | ⚪ Queued |
 | [#12](https://github.com/Adamyno/T-Engine/issues/12) | [Baselines] Fair Strata Turing benchmarks: native Qwen4 DFlash2 on sm_75 and Turing/NVLink opt-in flags | M1 | ⚪ Queued |
 | [#13](https://github.com/Adamyno/T-Engine/issues/13) | [Muse] Study DmtryJS host-staged exchange path for PCIe-only DFlash-2 d15 (+8.6% measured over T-Engine) | M1 | ⚪ Queued |
+| [#15](https://github.com/Adamyno/T-Engine/issues/15) | [Következő modellek] Nagyobb Mistral jelöltek Turingon — méretek, architektúra-egyezés és port/llama.cpp útvonal | Következő modellek | ⚪ Queued |
+| [#16](https://github.com/Adamyno/T-Engine/issues/16) | [Hy4.1-Flash] Turing (sm_75) teszt és DFly2.1 speculatív mérés — Strata sm_75 útvonal | Következő modellek | ⚪ Queued |
+| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek-V4.1-Flash-1214] dsv4 sm_75 audit, kernel gap analysis and GGUF/Strata capacity plan | Nagy ágyúk | ⚪ Queued |
+| [#17](https://github.com/Adamyno/T-Engine/issues/17) | [Nagy ágyúk] GLM-5.4 / GLM-5.3-Flash Turing (sm_75) megvalósíthatóság, RAM/disk keret és port-terv | Nagy ágyúk | ⚪ Queued |
+| [#14](https://github.com/Adamyno/T-Engine/issues/14) | [Mistral 5 — PARKED] Későbbi finomhangolás és kernel-optimalizálás folytatása (motor már bizonyítottan működik) | ⏸️ PARKED | ⏸️ Parked (félretéve) |
 
-**Next milestone gate:** storage cleanup is only considered once Qwen4 and Muse are *fullos* and @Adamyno explicitly approves the cleanup list (see [#6](https://github.com/Adamyno/T-Engine/issues/6)).
+**Current order (2026-12-29):** finish M1 (Qwen4 & Muse *fullos*, `2.7.2`, Strata Turing baselines) → next mid-size target (**larger Mistral** or **Hy4.1**) → **big guns** (**GLM-5.4**, **DeepSeek-V4.1-Flash-1214**). Mistral 5 Nano's engine is already proven usable; its further fine-tuning is **parked** (`parked` label / PARKED milestone) and will resume later. Storage cleanup is never done before *fullos* + explicit owner approval (see [#6](https://github.com/Adamyno/T-Engine/issues/6)).
 
 ---
 
