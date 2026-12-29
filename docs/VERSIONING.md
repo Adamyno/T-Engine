@@ -22,20 +22,22 @@ Owner decision (2026-12-29): T-Engine uses **`0.x` version numbers during engine
 | `v0.9.x` / `v1.0.0-rc.*` | Pre-1.0 stabilization | Planned engine list complete; regression, greedy parity and multi-GPU topology verification green |
 | `v1.0.0` | **First full release (`Latest`)** | **All planned engines run on `sm_75` and have verified benchmark receipts.** Approved by owner explicitly. |
 
-## Planned engine list for the `1.0.0` gate (owner confirmation pending on secondary modules)
+## Planned engine list for the `1.0.0` gate
 
-Confirmed core roadmap engine families (`src/models/` mapping):
+Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decisions through 2026-12-29):
 
-| Engine module (`src/models/`) | Model family | Tracking |
-|---|---|---|
-| `qfn` / `qwen4` | Qwen4 (including Qwen4-35B-A3B) | `#4`, `#11` |
-| `glimmer` | Muse Glimmer | `#4`, `#11` |
-| `mistral5` | Mistral 5 (Nano, etc.) | `#4`, `#14` (inference readiness; fine-tuning in `#14` is PARKED and NOT a 1.0.0 blocker) |
-| `dsv4` | DeepSeek V4 / V4.1 (including `DeepSeek-V4.1-Flash-1214`) | `#7` |
-| `glm` | GLM (GLM-5.4 target) | `#17` |
-| Hy4.1 target | Hy4.1-Flash | `#16` (engine module mapping confirmed when bringing up) |
+| Priority / group | Engine module (`src/models/`) | Model family | Tracking |
+|---|---|---|---|
+| Core M1 (`v0.2.0` focus) | `qfn` / `qwen4` (`QE_Q35=1`) | Qwen4-35B-A3B | `#4`, `#11` |
+| Core M1 (`v0.2.0` focus) | `glimmer` | Muse Glimmer | `#4`, `#11` |
+| Core planned | `mistral5` | Mistral 5 (Nano, etc.) | `#4`, `#14` (inference readiness; fine-tuning in `#14` is PARKED and NOT a 1.0.0 blocker) |
+| **Elevated priority (owner daily driver)** | `qfn` (`flash_run`, `QE_Q35` unset) | **`Qwen3.8-Flash-Next` (mandatory for `v1.0.0`, prioritized ahead of long-tail items)** | `#20` |
+| Owner-added planned engine | `inkling` | **Inkling (mandatory for `v1.0.0`)** | `#21` |
+| Big models (post-M1) | `dsv4` | DeepSeek V4 / V4.1 (including `DeepSeek-V4.1-Flash-1214`) | `#7` |
+| Big models (post-M1) | `glm` | GLM (GLM-5.4 target) | `#17` |
+| Big models (post-M1) | Hy4.1 target | Hy4.1-Flash | `#16` (engine module mapping confirmed when bringing up) |
 
-**Pending owner confirmation:** whether secondary upstream engine modules in `src/models/` (`q27`, `gptoss`, `inkling`) are also mandatory for `v1.0.0`, or ship in `v1.x` after `v1.0.0`.
+**Still pending owner confirmation (not required for `v1.0.0` unless confirmed):** `q27` and `gptoss` secondary upstream engine modules in `src/models/`. (`inkling` was confirmed on 2026-12-29 and moved into the mandatory list above; `Qwen3.8-Flash-Next` was also confirmed mandatory with elevated priority.)
 
 ## Non-blockers (never hold back `v1.0.0`)
 
