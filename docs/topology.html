@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPU Topology &amp; Cross-Port Benchmarks — T-Engine (sm_75)</title>
+  <meta name="description" content="NVLink pair vs NVLink-less PCIe pair vs 3-card and hybrid layouts on 3x RTX 2080 Ti 22 GB: Qwen4 MoE, Muse Glimmer 30B DENSE, Mistral 5 Nano and DmtryJS cross-benchmarks.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="GPU Topology Benchmarks on Turing — T-Engine">
+  <meta property="og:description" content="NVLink vs PCIe host-staging vs 3-card hybrid layouts on 3x RTX 2080 Ti 22 GB (Qwen4, Muse, Mistral 5 Nano).">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="topology.html" class="active">Topology</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">Multi-GPU Topology &amp; Community Cross-Tests</span>
+      <h1>NVLink, PCIe-only and 3-card hybrid layouts on Turing</h1>
+      <p class="lead">Measured on <b>3× modded RTX 2080 Ti 22 GB</b> where NVLink only bridges <b>GPU1↔GPU2</b> (<code>45.2 GB/s</code> SM store) while <b>GPU0</b> sits on a separate PCIe root complex (<b>no P2P</b> to either NVLink card). Includes T-Engine topologies, Muse bit-exactness across interconnects, and community work integrated from <a href="https://github.com/DmtryJS/QEngine" target="_blank" rel="noopener">DmtryJS/QEngine</a>.</p>
+      <div class="banner banner-info" style="margin-top:18px;">
+        <b>Model density — never compare raw t/s across models:</b> Qwen4-35B-A3B is <b>MoE (~3B active parameters)</b>; Muse Glimmer 30B is <b>DENSE (~30B active parameters)</b>; Mistral 5 Nano is <b>MoE (~7B active / 95B total)</b>. Speculative (DFlash-2 / MTP) and non-draft rows are always labeled separately.
+      </div>
+    </section>
+
+    <h2>1. Hardware link map (verified by bus IDs and startup probes)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Physical GPU</th><th>PCI bus ID</th><th>PCIe link</th><th>NVLink</th><th>P2P &amp; exchange path</th></tr></thead>
+      <tbody>
+        <tr><td><b>GPU0</b></td><td><code>0000:17:00.0</code></td><td>Gen3 <code>x16</code></td><td>None</td><td><b>No P2P</b> to GPU1 or GPU2 (cross-root-complex) → exchanges go through <b>pinned host RAM</b></td></tr>
+        <tr><td><b>GPU1</b></td><td><code>0000:65:00.0</code></td><td>Gen3 <code>x16</code></td><td><b>to GPU2</b></td><td>P2P with GPU2 (<code>45.2 GB/s</code> SM stores, <code>47.1 GB/s</code> CE in probe); no P2P to GPU0</td></tr>
+        <tr><td><b>GPU2</b></td><td><code>0000:B3:00.0</code></td><td>Gen3 <code>x8</code></td><td><b>to GPU1</b></td><td>P2P with GPU1 (<code>45.2 GB/s</code>); <b>PCIe width is x8</b> (matters for host-staging bandwidth)</td></tr>
+      </tbody>
+    </table></div>
+    <p style="color:var(--muted);font-size:13.5px;"><b>Card ordering rule verified in logs:</b> <code>CUDA_VISIBLE_DEVICES=1,2,0</code> maps logical index <code>0</code>→physical GPU1 (<code>65</code>), logical <code>1</code>→physical GPU2 (<code>B3</code>), logical <code>2</code>→physical GPU0 (<code>17</code>). So <code>pp_prefill</code> with <code>FLASH_PP_TP=2</code> (or <code>pptp</code> with <code>MAP=0,1|2</code>) places decode TP stage 0 on the <b>physical NVLink pair</b> and PCIe <code>GPU0</code> as the extra stage.</p>
+
+    <h2>2. Muse Glimmer 30B (DENSE, ~30B active) — topology matrix</h2>
+    <p>Protocol: T-Engine public <code>glimmer_run</code>, official Meta INT4 QAT + INT4 DFlash-2 assistant, P5 settings (<code>temp=0</code> greedy, <code>gen=256</code>). Main numbers are medians over 3 prompts; small subtext shows per-prompt values in order <code>code_py / hu_math / hu_nothink</code>. Every run exited <code>rc=0</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Topology</th><th>Exchange path (engine log verified)</th><th class="num">Non-draft d0 med (t/s)</th><th class="num">DFlash-2 d15 med (t/s)</th><th class="num">d15/d0</th></tr></thead>
+      <tbody>
+        <tr><td><b>NVLink pair GPU1+GPU2</b></td><td>GPU P2P over NVLink (45.2 GB/s SM store measured)<br><code style="font-size:11px;color:var(--muted)">FFN rows/card: 9984 9984</code></td><td class="num"><b>65.1</b><br><span style="color:var(--muted);font-size:11px">64.6 / 65.1 / 65.1</span></td><td class="num"><b>278.9</b><br><span style="color:var(--muted);font-size:11px">339.4 / 278.9 / 117.0</span></td><td class="num">4.28×</td></tr>
+<tr><td><b>PCIe-only pair (GPU0 + GPU1)</b></td><td>Host pinned RAM (`through host memory`, no P2P between IIO ports)<br><code style="font-size:11px;color:var(--muted)">FFN rows/card: 9984 9984</code></td><td class="num"><b>65.0</b><br><span style="color:var(--muted);font-size:11px">64.6 / 65.1 / 65.0</span></td><td class="num"><b>228.6</b><br><span style="color:var(--muted);font-size:11px">278.2 / 228.6 / 95.6</span></td><td class="num">3.52×</td></tr>
+<tr><td><b>All 3 cards (0,1,2)</b></td><td>Host pinned RAM (3 cards, not all-pair P2P)<br><code style="font-size:11px;color:var(--muted)">FFN rows/card: 6656 6656 6656</code></td><td class="num"><b>87.9</b><br><span style="color:var(--muted);font-size:11px">87.3 / 87.9 / 87.9</span></td><td class="num"><b>250.2</b><br><span style="color:var(--muted);font-size:11px">303.6 / 250.2 / 116.6</span></td><td class="num">2.85×</td></tr>
+<tr><td><b>NVLink cards with `QE_P2P=0`</b></td><td>Host pinned RAM (forced via `QE_P2P=0` on same NVLink cards)<br><code style="font-size:11px;color:var(--muted)">FFN rows/card: 9984 9984</code></td><td class="num"><b>64.6</b><br><span style="color:var(--muted);font-size:11px">64.4 / 64.6 / 64.8</span></td><td class="num"><b>198.5</b><br><span style="color:var(--muted);font-size:11px">240.1 / 198.5 / 83.3</span></td><td class="num">3.07×</td></tr>
+      </tbody>
+    </table></div>
+    <div style="margin:18px 0 24px;"><img src="media/charts/topo_03_muse_topology_speed.png" alt="Muse decode throughput by topology" loading="lazy" style="width:100%;height:auto;border-radius:12px;border:1px solid rgba(148,163,184,0.22);"></div>
+    <div class="banner banner-info">
+      <b>Muse greedy exactness across interconnects — 100% bit-identical:</b> comparing generated token IDs over 256 tokens (speculative <code>d15</code> block decode emits 256–260 tokens past the target): on every topology, <code>d15</code> equals <code>d0</code> on <b>3/3 prompts (256/256 tokens)</b>, and every run equals the <code>NVLINK_1,2</code> reference on <b>6/6 runs</b> — <b>24/24 runs token-identical across NVLink P2P, PCIe host-staging, 3-card host-staging and QE_P2P=0</b>.<br>
+      <span style="color:var(--muted);font-size:12.5px;">Scope: 3 prompts in this topology suite (full 5-prompt × 3-warm-run P5 verification on 1 and 2 GPUs is in <a href="muse.html">Muse benchmarks</a>). Takeaway: NVLink P2P buys speed on DFlash-2 (up to <b>1.41×</b> over host-staged NVLink cards), never changes Muse greedy output in these tests.</span>
+    </div>
+    <ul class="clean">
+      <li><b>Non-draft Muse needs no NVLink:</b> <code>0,1</code> PCIe-only host-staging achieves <b>65.0 t/s</b> vs <b>65.1 t/s</b> on NVLink P2P (<code>99.8%</code> — noise-level difference).</li>
+      <li><b>Third card helps even without NVLink to GPU0:</b> <code>0,1,2</code> (equal FFN split <code>6656/6656/6656</code>) lifts non-draft to <b>87.9 t/s</b> (<b>1.35×</b>) and DFlash-2 median to <b>250.2 t/s</b> (above 2-card PCIe-only <code>228.6 t/s</code>, and matching 2-card NVLink on low-acceptance prose <code>116.6</code> vs <code>117.0</code>).</li>
+      <li><b>PCIe lane width matters for host-staging:</b> forcing <code>QE_P2P=0</code> on the NVLink cards (<code>1,2</code> where GPU2 is <code>x8</code>) gives <b>198.5 t/s</b> DFlash-2, whereas the <code>x16+x16</code> PCIe pair (<code>0,1</code>) gets <b>228.6 t/s</b> over the same kind of host memory.</li>
+    </ul>
+
+    <h2>3. Qwen4-35B-A3B (MoE, ~3B active) — 4K prefill, hybrid decode &amp; exactness</h2>
+    <p>Same <code>4,096</code>-token prompt on every topology (<code>k=0</code>, <code>gen=32</code>, <code>FLASH_MOE_DN_FX=1</code>). All 5 layouts ran to completion (<code>rc=0</code>).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Topology</th><th class="num">4K prefill (t/s)</th><th class="num">Non-draft decode after 4K (t/s)</th><th>Interpretation</th></tr></thead>
+      <tbody>
+        <tr><td><code>1,2</code> NVLink pair (TP)</td><td class="num"><b>2378.6</b></td><td class="num"><b>144.9</b></td><td>Pure NVLink pair baseline</td></tr>
+<tr><td><code>0,1</code> PCIe-only pair (TP host-staging)</td><td class="num"><b>2239.5</b></td><td class="num"><b>137.9</b></td><td>No P2P between GPU0 and GPU1; host-staged collectives</td></tr>
+<tr><td><code>0,1,2</code> all 3 cards plain TP</td><td class="num"><b>2438.1</b></td><td class="num"><b>149.9</b></td><td>Both prefill and non-draft decode highest of all 5 topologies</td></tr>
+<tr><td><b>Hybrid <code>pp_prefill</code></b> (<code>vis=1,2,0</code>, <code>TP=2</code>)</td><td class="num"><b>1691.2</b></td><td class="num"><b>145.1</b></td><td>Decode TP stays on physical NVLink pair `1,2` (145.1 t/s preserved!), but prefill pipeline loses ~29% speed</td></tr>
+<tr><td><b>Hybrid <code>pptp</code></b> (<code>vis=1,2,0</code>, <code>MAP=0,1|2</code>)</td><td class="num"><b>2265.5</b></td><td class="num"><b>128.7</b></td><td>Stage 0 = NVLink pair layers 0–25, Stage 1 = PCIe GPU0 layers 26–39 (`pipeline (pptp)` log verified)</td></tr>
+      </tbody>
+    </table></div>
+    <div style="margin:18px 0 24px;"><img src="media/charts/topo_02_qwen4_prefill_hybrid_4k.png" alt="Qwen4 prefill and hybrid decode by topology" loading="lazy" style="width:100%;height:auto;border-radius:12px;border:1px solid rgba(148,163,184,0.22);"></div>
+    <ul class="clean">
+      <li><b>Your idea — keep decode on the NVLink pair and attach PCIe GPU0 — works mechanically and keeps decode speed:</b> <code>pp_prefill</code> (<code>CUDA_VISIBLE_DEVICES=1,2,0</code>, <code>FLASH_PP_TP=2</code>) holds non-draft decode on the NVLink pair at <b>145.1 t/s</b> (pure NVLink pair: <b>144.9 t/s</b>). The cost is prefill: moving KV/recurrent state from 3 pipeline stages to TP over PCIe drops 4K prefill to <b>1,691 t/s</b> vs <b>2,379 t/s</b> on pure NVLink TP.</li>
+      <li><b>Plain 3-card TP (<code>0,1,2</code>) led both 4K prefill (<code>2,438 t/s</code>) and 4K non-draft decode (<code>149.9 t/s</code>)</b> in this run — splitting 40 layers across 3 cards reduces per-card weight reads enough to pay for GPU0's host-staged collectives. Canonical non-draft (<code>FLASH_PFB=0</code>, without <code>MOE_DN_FX</code>) topology numbers on the original published prompt IDs are measured in the next batch.</li>
+      <li><b><code>pptp</code> layout details:</b> stage 0 = NVLink TP pair (<code>layers 0-25</code>), stage 1 = PCIe GPU0 (<code>layers 26-39</code>). Pipeline decode uses MTP drafts when speculative is requested (DFlash2 head not supported on pipeline stages per engine log).</li>
+    </ul>
+
+    <h3>Qwen4 exactness notes (<code>FLASH_MOE_DN_FX=1</code> exactness runs)</h3>
+    <ul class="clean">
+      <li><b>Within 4 TP topologies (<code>NVLINK_1,2</code>, <code>PCIE_0,1</code>, <code>ALL3_TP_0,1,2</code>, <code>HYBRID_PP_PREFILL</code>):</b> <code>k=4</code> and <code>k=0</code> greedy outputs are <b>100% prefix-identical (256/256 tokens)</b> on <code>hu_math</code>, <code>hu_moe</code> and <code>hu_nothink</code> — even on PCIe-only host-staged pairs and 3-card TP.</li>
+      <li><b>Pipeline <code>pptp</code>:</b> uses its own decode loop; <code>k=4</code> vs <code>k=0</code> matched for <code>54–123</code> tokens before diverging.</li>
+      <li><b>Across different topologies:</b> collective reduction order and prefill layout change FP16 rounding, so near-tie prompts can diverge (e.g. <code>hu_nothink</code> diverged at token 0 between NVLink and PCIe, while <code>hu_math</code> and <code>hu_moe</code> remained identical <code>256/256</code> between those two pairs).</li>
+      <li><b><code>FLASH_HEAD4R=0</code> at short context:</b> DFlash2 <code>k=4</code> on <code>code_py / hu_math / hu_nothink</code> measured <code>199.6 / 328.5 / 134.0</code> t/s vs <code>203.7 / 333.9 / 142.4</code> t/s for default <code>HEAD4R=16</code> — consistent with <code>DmtryJS</code>'s finding that its benefit appears at 128K–254K context.</li>
+    </ul>
+
+    <div class="banner banner-info">
+      <b>More measured batches in flight right now (chained on GPUs, zero overlap):</b>
+      <ul style="margin-bottom:0;">
+        <li><b>Canonical Qwen4 non-draft &amp; DFlash-2 speed matrix</b> on the exact published <code>.ids</code> prompt files (<code>hu_moe, hu_math, code_py, hu_nothink</code>) with native non-draft flags — running now.</li>
+        <li><b>Matched <code>T-Engine</code> vs <code>DmtryJS</code> Qwen4 head-to-head</b> (identical token IDs and matching non-draft settings, plus speculative DFlash-2).</li>
+        <li><b>Mistral 5 Nano (95B / 7B MoE) on <code>mistral5</code></b> (<code>DmtryJS</code> port integrated into <code>main</code>, both unit tests already passing on our RTX 2080 Ti): official Mistral checkpoint (<code>63.33 GB</code> safetensors) downloading to NVMe (zero files deleted to make room); <code>NG=2</code> and <code>NG=3</code> builds are compiled and ready for 2-GPU NVLink/PCIe and 3-GPU tests + HTTP chat smoke tests as soon as weights land.</li>
+      </ul>
+    </div>
+
+    <h2>Reproduce on your own Turing cards</h2>
+    <p>T-Engine includes a standalone, <code>sudo</code>-free benchmark tool with all presets above: <a href="https://github.com/Adamyno/T-Engine/blob/main/tools/tengine/bench_topology_sm75.py" target="_blank" rel="noopener"><code>tools/tengine/bench_topology_sm75.py</code></a>. Inspect the planned runs first:</p>
+    <pre><code>python3 tools/tengine/bench_topology_sm75.py --suite all --profile canonical --out ./topo_out --dry-run</code></pre>
+
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Weights: Muse Apache-2.0, Qwen4 Apache-2.0, Mistral 5 Nano under Mistral 5 Ecosystem Open-Weight License.
+        </div>
+        <div>
+          <a href="https://github.com/Adamyno/T-Engine/blob/main/docs/TOPOLOGY-BENCHMARKS-SM75.md" target="_blank" rel="noopener">Raw Markdown &amp; data notes</a> ·
+          <a href="https://github.com/Adamyno/T-Engine/tree/main/tools/tengine" target="_blank" rel="noopener">Benchmark tools</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Measured on physical hardware (3× modded RTX 2080 Ti 22 GB; NVLink pair GPU1↔GPU2; GPU0 PCIe-only with no P2P). Every table states model density, draft mode and protocol. Source code &amp; issues: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

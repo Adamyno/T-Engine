@@ -112,6 +112,9 @@ Full build & run instructions: [docs/models/mistral-5-nano.md](docs/models/mistr
 
 ## Benchmarks
 
+> **🆕 Multi-GPU topology & community cross-benchmarks (NVLink `1,2` vs PCIe-only `0,1` vs 3-card `0,1,2` vs hybrid `pp_prefill`/`pptp`):** see the live page [Topology Benchmarks (`topology.html`)](https://adamyno.github.io/T-Engine/topology.html) and [`docs/TOPOLOGY-BENCHMARKS-SM75.md`](docs/TOPOLOGY-BENCHMARKS-SM75.md). Reproduce on your own rig with [`tools/tengine/bench_topology_sm75.py`](tools/tengine/bench_topology_sm75.py) (`--dry-run` supported, `sudo` not required). **Headline finding:** Muse non-draft is NVLink-independent (`65.0` PCIe vs `65.1` NVLink t/s), 3-card host-staging reaches `87.9` t/s non-draft, and Muse greedy outputs are bit-identical across all 4 tested interconnect layouts — while Qwen4 hybrid `pp_prefill` keeps NVLink-pair decode (`145 t/s`) but costs ~29% 4K prefill throughput.
+
+
 Measured on 3× modded RTX 2080 Ti 22 GB (`sm_75`, NVLink bridge on **GPU1 ↔ GPU2** only; GPU0 has no P2P to them), Intel i9-7980XE, 125.4 GiB RAM, CUDA 13.0, driver 580.196.11. Greedy `temperature=0`, CUDA decode graphs ON.
 
 ### Qwen4-35B-A3B (MoE) — decode vs llama.cpp and Strata
