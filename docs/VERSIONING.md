@@ -28,9 +28,9 @@ Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decision
 
 | Priority / group | Engine module (`src/models/`) | Model family | Tracking |
 |---|---|---|---|
-| Core M1 (`v0.2.0` focus) | `qfn` / `qwen4` (`QE_Q35=1`) | Qwen4-35B-A3B | `#4`, `#11` |
-| Core M1 (`v0.2.0` focus) | `glimmer` | Muse Glimmer | `#4`, `#11` |
-| Core planned | `mistral5` | Mistral 5 (Nano, etc.) | `#4`, `#14` (inference readiness; fine-tuning in `#14` is PARKED and NOT a 1.0.0 blocker) |
+| Core M1 (`v0.2.0` focus) | `qfn` (`flash_run_q35`, `QE_Q35=1`) | Qwen4-35B-A3B | `#1` (closed), `#5`, `#11` |
+| Core M1 (`v0.2.0` focus) | `glimmer` | Muse Glimmer 30B | `#3` (closed), `#5`, `#11`, `#13` |
+| Core planned | `mistral5` | Mistral 5 (Nano, etc.) | `#4` (closed, 1/2/3-card inference verified); `#14` fine-tuning PARKED (non-blocker); `#19` native DFlash2 (non-blocker unless finished early) |
 | **Elevated priority (owner daily driver)** | `qfn` (`flash_run`, `QE_Q35` unset) | **`Qwen3.8-Flash-Next` (mandatory for `v1.0.0`, prioritized ahead of long-tail items)** | `#20` |
 | Owner-added planned engine | `inkling` | **Inkling (mandatory for `v1.0.0`)** | `#21` |
 | Big models (post-M1) | `dsv4` | DeepSeek V4 / V4.1 (including `DeepSeek-V4.1-Flash-1214`) | `#7` |
