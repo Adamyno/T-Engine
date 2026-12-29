@@ -91,6 +91,32 @@
       <li><b>Prefix cache beyond 2,048 tokens:</b> on a 2,999-token prompt, cold wall time 1.75 s drops to 0.43 s on repeat (<code>cached_tokens=2998</code>) and remains 100% string-identical after an unrelated long prompt in between.</li>
     </ul>
 
+    <h2>Muse vision on Turing (<code>sm_75</code>, <code>--vision 1</code>)</h2>
+    <p>Measured on 2× RTX 2080 Ti 22 GB (NVLink, <code>CUDA_VISIBLE_DEVICES=1,2</code>) with <code>libqglimmer.so</code> built from this repository. The official Meta INT4 checkpoint already ships <code>processor_config.json</code>, <code>vision_config</code> and all vision-tower + adapter tensors — no extra weight download is needed.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Test (synthetic image)</th><th>Question</th><th>Model answer (greedy)</th><th class="num">Wall time</th></tr></thead>
+      <tbody>
+        <tr><td>Red square + blue circle</td><td>Shapes &amp; colors</td><td><code>"I see a red square and a blue circle."</code></td><td class="num">1.92 s (cold)</td></tr>
+        <tr><td>Large text <code>42</code></td><td>What number?</td><td><code>"42"</code></td><td class="num">1.34 s</td></tr>
+        <tr><td>3 bars (green, yellow, purple)</td><td>Count &amp; tallest color</td><td><code>"3 bars. The tallest bar is yellow."</code></td><td class="num">1.77 s</td></tr>
+        <tr><td>Red square + blue circle (repeat)</td><td>Same prompt, <code>temp=0</code></td><td><code>"I see a red square and a blue circle."</code> (bit-identical)</td><td class="num">0.17 s (prefix cache)</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="clean">
+      <li><b>Startup with <code>VISION=1</code>:</b> HTTP ready in <b>15.0 s</b> on 2 GPUs (<code>GLIMMER_SLOTS=2</code>). Vision tower weights (1.74 GB) load in <b>2.1 s</b> in host pinned memory behind startup.</li>
+      <li><b>Image encoder speed:</b> a 299-token image encodes in <b>0.11 s</b> in the vision tower (<b>0.00 s</b> on repeat via prefix cache: <code>0 new</code>). By default the engine encodes images on card 0 and supports up to 4,096 tokens per image (<code>--max-image-pixels</code>).</li>
+      <li><b>Reproduce it:</b> install Pillow into the server venv (<code>pip install Pillow</code>), launch <code>VISION=1 ./tools/tengine/start_muse_http_sm75.sh 18097</code>, then run <code>python3 tools/tengine/test_muse_vision_sm75.py --synthetic-dir ./vision_samples</code> (use <code>--image ... --prompt ...</code> for your own image).</li>
+      <li><b>Scope:</b> image input verified on synthetic test images. Video decoding is off unless the server environment has <code>opencv-python-headless</code> or <code>ffmpeg</code> (not tested here).</li>
+    </ul>
+
+    <h2><code>llama-swap</code> integration (verified end-to-end)</h2>
+    <p>The HTTP launcher scripts accept the port from <code>llama-swap</code> (<code>./start_*.sh ${PORT}</code>) and write logs, temp files, core-dump protection (<code>nocore.so</code> + <code>prlimit --core=0:0</code>) and caches inside the build directory.</p>
+    <ul class="clean">
+      <li><b>Profiles verified through the <code>:8090</code> proxy:</b> <code>T-Engine-Qwen4-KF4-sm75</code> (text) and <code>T-Engine-Muse-30B-INT4-sm75</code> (<code>capabilities.in: [text, image]</code>, <code>VISION=1</code>). Group policy used: <code>swap: true, exclusive: false</code> so Qwen4 and Muse never contend for GPU1+GPU2 VRAM inside their group and do not unload other groups.</li>
+      <li><b>Zero-restart reload on llama-swap v285:</b> <code>POST /reload</code> returns 404, but <b>SIGHUP</b> reloads the config in-process. Verified: config validated first with <code>llama-swap -config ... -validate</code>, backed up, atomically installed, then <code>kill -HUP &lt;MainPID&gt;</code> — <b><code>MainPID</code> unchanged, <code>ActiveState=active</code></b>, new models immediately present in <code>/v1/models</code>.</li>
+      <li><b>End-to-end through <code>llama-swap</code>:</b> Qwen4 text HTTP 200 (<code>def square(x): return x ** 2</code>), Muse text HTTP 200, and <b>Muse vision HTTP 200 in 1.98 s</b> (<code>"I see a red square and a blue circle."</code>). After <code>llama-swap</code> model unload, GPUs return to 1 MiB.</li>
+    </ul>
+
   </main>
   <footer class="footer">
     <div class="wrap">
@@ -105,10 +131,9 @@
           <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
         </div>
       </div>
-      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format.</div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format. Source code &amp; issues: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></div>
     </div>
-  <p class="meta">Source code, build scripts and issue tracker: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></p>
-</footer>
+  </footer>
   <script src="assets/site.js"></script>
 </body>
 </html>

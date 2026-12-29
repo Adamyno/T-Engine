@@ -137,6 +137,14 @@ Full Muse tables (long context, prefill, step cost by row count, caveats): [docs
 
 ---
 
+## Muse vision on `sm_75` and `llama-swap` (measured)
+
+- **Muse vision works on Turing:** `libqglimmer.so` serves images via `--vision 1` on 2× RTX 2080 Ti 22 GB (startup `15.0 s`, tower load `2.1 s` / `1.74 GB` pinned host, `299`-token image encoded in `0.11 s`). All 4 synthetic checks answered correctly (`"I see a red square and a blue circle."`, `"42"`, `"3 bars. The tallest bar is yellow."`) and greedy repeats are bit-identical with prefix caching (`0.17 s` warm). The official INT4 checkpoint already includes the vision weights and `processor_config.json`.
+  - Reproduce: `pip install Pillow` (into server venv) → `VISION=1 ./tools/tengine/start_muse_http_sm75.sh 18097` → `python3 tools/tengine/test_muse_vision_sm75.py --synthetic-dir ./vision_samples`. Video decoding (`opencv-python-headless` / `ffmpeg`) not tested.
+- **`llama-swap` verified:** both HTTP launchers run under `llama-swap` (`./start_*.sh ${PORT}`). On `llama-swap` v285 without `-watch-config`, config changes apply via **`SIGHUP`** after `llama-swap -config <file> -validate` (no daemon restart; `MainPID` unchanged). Qwen4 text, Muse text and **Muse vision (`image_url` input)** all returned HTTP `200` through the `llama-swap` proxy, and GPUs returned to `1 MiB` after unload. Full notes: [docs/BENCHMARKS-MUSE.md](docs/BENCHMARKS-MUSE.md#llama-swap-integration--verified-end-to-end) and [docs/muse.html](docs/muse.html).
+
+---
+
 ## Quant Quality (PPL · KL · Top-1)
 
 We benchmark **perplexity (PPL)**, **KL divergence vs the official BF16 model**, **top-1/top-5 agreement**, and **speed** for every quantization — separately for each model and each draft mode.

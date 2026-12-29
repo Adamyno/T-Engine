@@ -70,3 +70,31 @@ Flags: `--vision 0 --max-ctx 32768 --metrics-port 0`, `GLIMMER_SLOTS=4` (`max_nu
 ## Known limits
 - Vision tower compiles cleanly for `sm_75` (smem budgets fit `<64 KiB`), but **live vision inference is not yet tested** (`PIL` not installed in server venv; all runs used `--vision 0`).
 - 3-GPU runs (including non-NVLink GPU0) not yet benchmarked for Muse.
+
+
+## Muse vision on Turing (`sm_75`, `--vision 1`) — measured
+
+Measured on 2× RTX 2080 Ti 22 GB (NVLink, `CUDA_VISIBLE_DEVICES=1,2`) with `libqglimmer.so` built from a fresh clone of this repository.
+
+| Test (synthetic image) | Model answer (greedy, `temperature=0`) | Wall time |
+|---|---|---:|
+| Red square + blue circle | `"I see a red square and a blue circle."` | 1.92 s (cold) |
+| Large text `42` | `"42"` | 1.34 s |
+| 3 bars (green, yellow, purple) | `"3 bars. The tallest bar is yellow."` | 1.77 s |
+| Red square + blue circle (repeat) | `"I see a red square and a blue circle."` (bit-identical) | 0.17 s (prefix cache) |
+
+- **Server startup:** `15.0 s` HTTP ready with `VISION=1` on 2 GPUs (`GLIMMER_SLOTS=2`). Image tower weights (1.74 GB) load in `2.1 s`.
+- **Encoder speed:** `299` image tokens encoded in `0.11 s` in the vision tower; repeat image `0.00 s` (`0 new` tokens — vision prefix caching works). Max 4,096 tokens per image by default (`--max-image-pixels`).
+- **Prerequisites & reproduction:** the INT4 checkpoint already contains vision weights and `processor_config.json` (no extra weights). Install `Pillow` into the server venv (`pip install Pillow`), run `VISION=1 ./tools/tengine/start_muse_http_sm75.sh 18097`, then `python3 tools/tengine/test_muse_vision_sm75.py --synthetic-dir ./vision_samples`.
+- **Scope:** still images verified. Video decoding requires `opencv-python-headless` or `ffmpeg` on the server and was not tested here.
+
+## `llama-swap` integration — verified end-to-end
+
+- Launch scripts accept the port as positional argument (`./start_*.sh ${PORT}`) and set `nocore.so` + `prlimit --core=0:0`, `FLASH_PAR=tp` (Qwen4) or `GLIMMER_SLOTS` (Muse), and isolate logs/stats/temp/XDG cache under the build directory.
+- Verified profiles on the `llama-swap` instance: `T-Engine-Qwen4-KF4-sm75` (`in: [text]`) and `T-Engine-Muse-30B-INT4-sm75` (`in: [text, image]`, `VISION=1`), in group `tengine-sm75` (`swap: true, exclusive: false`).
+- **Reload without restarting llama-swap (v285):** `POST /reload` is 404 in v285; `SIGHUP` works. Validated candidate config with `llama-swap -config <file> -validate`, backed up the original, atomically replaced `config.yaml`, and sent `SIGHUP` (`kill -HUP <MainPID>`): `MainPID` stayed unchanged (`ActiveState=active`) and both new models appeared immediately in `/v1/models`.
+- **Measured through `llama-swap` (`:8090`):**
+  - Qwen4 text: HTTP `200` (`def square(x): return x ** 2`), cold wall including model load `26.5 s`.
+  - Muse text: HTTP `200`, cold wall including model load `14.5 s`.
+  - Muse **vision** via `llama-swap` (`image_url` input): HTTP `200` in `1.98 s`, exact answer `"I see a red square and a blue circle."`.
+  - After `llama-swap` unload (`POST /api/models/unload`), GPUs returned to `1 MiB` and `llama-swap` `MainPID` stayed unchanged.
