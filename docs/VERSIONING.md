@@ -31,7 +31,7 @@ Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decision
 | Core M1 (`v0.2.0` focus) | `qfn` (`flash_run_q35`, `QE_Q35=1`) | Qwen4-35B-A3B | `#1` (closed), `#5`, `#11` |
 | Core M1 (`v0.2.0` focus) | `glimmer` | Muse Glimmer 30B | `#3` (closed), `#5`, `#11`, `#13` |
 | Core planned | `mistral5` | Mistral 5 (Nano, etc.) | `#4` (closed, 1/2/3-card inference verified); `#14` fine-tuning PARKED (non-blocker); `#19` native DFlash2 (non-blocker unless finished early) |
-| **Elevated priority (owner daily driver)** | `qfn` (`flash_run`, `QE_Q35` unset) | **`Qwen3.8-Flash-Next` (mandatory for `v1.0.0`, prioritized ahead of long-tail items)** | `#20` |
+| **Elevated priority (owner daily driver)** | `qfn` (`flash_run`, `QE_Q35` unset) | **`Qwen3.8-Flash-Next` (elevated priority; `v1.0.0` mandatory status CONDITIONAL on the native INT4 evaluation meeting the `GSQ-RCO` Strata daily baseline — owner rule)** | `#20` |
 | Owner-added planned engine | `inkling` | **Inkling (mandatory for `v1.0.0`)** | `#21` |
 | Big models (post-M1) | `dsv4` | DeepSeek V4 / V4.1 (including `DeepSeek-V4.1-Flash-1214`) | `#7` |
 | Big models (post-M1) | `glm` | GLM (GLM-5.4 target) | `#17` |
@@ -39,9 +39,14 @@ Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decision
 
 **Still pending owner confirmation (not required for `v1.0.0` unless confirmed):** `q27` and `gptoss` secondary upstream engine modules in `src/models/`. (`inkling` was confirmed on 2026-12-29 and moved into the mandatory list above; `Qwen3.8-Flash-Next` was also confirmed mandatory with elevated priority.)
 
+## Conditional `1.0.0` engine placement (owner rule)
+
+- **`Qwen3.8-Flash-Next` `v1.0.0` gate is measurement-conditional (owner decision 2026-12-29 night):** it remains a planned `1.0.0` engine only if the native `flash_run` INT4 measurement brings performance and quality at parity with the owner's Strata `GSQ-RCO IQ3_S` daily baseline (reference engine medians ~93.2 / 83.9 t/s, with cross-engine variance tolerance). Otherwise `GSQ-RCO` is restored for daily driving and `Flash-Next` continues as a supported but non-blocking T-Engine engine track (alongside CPU-share in `#23`).
+
 ## Non-blockers (never hold back `v1.0.0`)
 
 - Fine-tuning / dataset preparation (`#14` PARKED items other than explicitly unparked ones).
 - Extra speculative features that are still unfinished at `v1.0.0` (e.g. native `mistral5` DFlash2 in `#19` if not yet merged and verified by the time all planned engines run; if already merged and green earlier, it ships in that `0.x` release).
 - Models outside the agreed planned engine list, extra quant explorations, cosmetic dashboards or nice-to-have benchmarks.
 - **`Hy4.1-Flash` (`#16`) as a model benchmark track** — explicitly classified by owner (2026-12-29) as **extra** (non-blocking for `1.0.0`, like `422B` exploration), with no dedicated mandatory T-Engine `src/models/` engine module in the gate.
+- **CPU-share expert execution** (`#23`) and user-space I/O scheduling (`#22`) are performance tracks that do not block `v1.0.0` on their own unless explicitly re-prioritized by the owner.
