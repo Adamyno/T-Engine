@@ -92,6 +92,22 @@ Full details: [Full Muse benchmark report](docs/BENCHMARKS-MUSE.md)
 
 ---
 
+
+<details>
+<summary><b>🆕 Mistral 5 Nano / NemoChonk Nano (MoE 95B / 7B active — <code>mistral5</code> engine, integrated from <a href="https://github.com/DmtryJS/QEngine">DmtryJS</a>)</b></summary>
+
+Community `sm_75` port integrated from `DmtryJS/QEngine` with original authorship preserved (MIT). Uses its own `mistral5` `sm75_compat` kernels, so the T-Engine Qwen4 and Muse ports are untouched.
+
+- Weights: [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) (read directly, tested revision `8b1fcd46`, ~59 GB; check Mistral model license on HF).
+- Out-of-tree 2-GPU `sm_75` build: `OUT="$PWD/build/mistral5_sm75" ARCHS=75 NG=2 bash src/models/mistral5/build.sh`
+- Unit tests: `tests/mistral5_sm75_compat_unit.cu` and shared `tests/cuda_compat_unit.cu` (with `src/common/kernels/cuda_compat.cuh`).
+- Reference `DmtryJS` speed on 2× CMP 50 HX (no P2P, `M5_MTP=0`): **~121 t/s** engine decode (`~105 t/s` server) — *measured by `DmtryJS` on CMP 50 HX, not on our cards*. Our RTX 2080 Ti NVLink / PCIe topology numbers for this port are being measured and added next.
+
+Full build & run instructions: [docs/models/mistral-5-nano.md](docs/models/mistral-5-nano.md#turing-sm_75-community-port-via-dmtryjs) · Attribution: [docs/THIRD-PARTY-CREDITS.md](docs/THIRD-PARTY-CREDITS.md).
+
+</details>
+
+
 ## Benchmarks
 
 Measured on 3× modded RTX 2080 Ti 22 GB (`sm_75`, NVLink bridge on **GPU1 ↔ GPU2** only; GPU0 has no P2P to them), Intel i9-7980XE, 125.4 GiB RAM, CUDA 13.0, driver 580.196.11. Greedy `temperature=0`, CUDA decode graphs ON.
@@ -210,4 +226,5 @@ Building and benchmarking Turing kernels at 3 a.m. costs electricity, SSD endura
 - **Upstream engine:** [QEngine](https://github.com/bpx03/QEngine) — Copyright (c) 2026 Krzysztof Jagus, MIT License. Our `sm_75` port is built on top of it and includes the MIT license and copyright notice.
 - **Models:** [Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B) (`Qwen4-35B-A3B`, Apache-2.0) and [Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) (`Muse-Glimmer-1.5-30B`, Apache-2.0). Drafter credits: `RadixArk` (DFlash2 for Qwen4) and Meta (DFlash-2 for Muse Glimmer).
 - **Inspiration / baseline:** [Strata](https://github.com/Niko1221/Strata) — a strong, Turing-tuned comparison baseline and model-pack ecosystem.
+- **Community `sm_75` integration:** [DmtryJS/QEngine](https://github.com/DmtryJS/QEngine) (`Dmtry Antonov`, MIT) — Mistral 5 Nano `sm_75` port and shared `cuda_compat.cuh` layer; `rjohny55/QEngine` for prior compatibility-layer work. Full details in [docs/THIRD-PARTY-CREDITS.md](docs/THIRD-PARTY-CREDITS.md).
 - Port code & docs: MIT (see [`LICENSE`](LICENSE)). Converted model weights remain under Apache-2.0.

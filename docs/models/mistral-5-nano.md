@@ -62,6 +62,37 @@ NG=4 bash QEngine/src/models/mistral5/build.sh       # four cards -> QEngine/bui
 QEngine/server/run.sh 8080 --model "$PWD/models/Mistral-5-Nano"
 ```
 
+
+### Turing (`sm_75`) community port (via DmtryJS)
+
+This repository includes the `mistral5` `sm_75` port from [DmtryJS/QEngine](https://github.com/DmtryJS/QEngine) (`sm75-mistral5` branch, MIT — see [`../THIRD-PARTY-CREDITS.md`](../THIRD-PARTY-CREDITS.md)). It uses its own compatibility header `src/models/mistral5/kernels/sm75_compat.cuh` and Turing host limits (`-DM5_SM75=1`: 1024 threads max, 64 KiB opt-in shared memory per SM; `m16n8k16` fp16 via 2× `m16n8k8`, bf16→fp16 tensor cores with wide-range FMA fallback, INT8 via 4× `m8n8k16`, synchronous copies instead of `cp.async`).
+
+Out-of-tree build for **two Turing GPUs** (set `OUT` to keep the source tree clean):
+
+```bash
+PATH=/usr/local/cuda-13.0/bin:$PATH OUT="$PWD/build/mistral5_sm75" ARCHS=75 NG=2 bash src/models/mistral5/build.sh
+# -> build/mistral5_sm75/m5_run and build/mistral5_sm75/libqmistral5.so
+```
+
+Unit test for the Turing `sm_75` compatibility primitives (run on an `sm_75` GPU):
+
+```bash
+nvcc -O2 -std=c++20 -gencode arch=compute_75,code=sm_75 -I src/models/mistral5   tests/mistral5_sm75_compat_unit.cu -o build/mistral5_sm75/m5_sm75_compat_unit
+build/mistral5_sm75/m5_sm75_compat_unit
+```
+
+Upstream `DmtryJS` reference settings on **2× CMP 50 HX 20 GB (no P2P, PCIe host staging)** — those measurements are on CMP 50 HX hardware, not ours:
+
+```bash
+QE_DEVICES=0,1 M5_MTP=0 M5_LOOKUP=0 M5_KV=ram \
+M5_COLD_KEEP_GB=1.25 QE_RESERVE_GB=0.40 M5_KV_CACHE_ROWS=16384 \
+M5_COLD_AHEAD=64 M5_ROWS=8 M5_SLOTS=8 QE_READ_AHEAD=0 \
+PATH="$PWD/build/mistral5_sm75:$PATH" LD_LIBRARY_PATH="$PWD/build/mistral5_sm75:${LD_LIBRARY_PATH:-}" \
+server/run.sh 8081 --model /path/to/NemoChonk-Nano-95B-A7B-Preview --vision 0 --mtp-k 0
+```
+
+`DmtryJS`'s published CMP 50 HX results (host-staged PCIe, `M5_MTP=0`): **~105 t/s server decode / ~121 t/s engine** and **~2,240 t/s server prefill / ~2,880 t/s engine**. T-Engine NVLink RTX 2080 Ti results for this model are measured separately on our hardware.
+
 **What it needs**
 
 - **Three NVIDIA cards with 24 GB or more** (or [two](#two-cards), or on Linux [one](#one-card)), or [four with 16 GB or more](#four-cards),
