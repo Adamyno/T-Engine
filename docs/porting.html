@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sm_75 Porting Notes — T-Engine (sm_75 Turing Port)</title>
+  <meta name="description" content="High-throughput LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4-35B-A3B MoE and Muse Glimmer 30B benchmarks, quantization quality, and CUDA kernel porting notes.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="sm_75 Porting Notes — T-Engine (sm_75 Turing Port)">
+  <meta property="og:description" content="LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4 MoE and Muse Glimmer 30B benchmarks, quantization quality and CUDA porting notes.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html" class="active">sm_75 Porting</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">CUDA Engineering · compute_75</span>
+      <h1>Porting Modern LLM Engines to Turing (sm_75)</h1>
+      <p class="lead">Modern LLM inference engines are written assuming Ampere (sm_86+) or Hopper (sm_90) hardware features. RTX 2080 Ti cards (2018) have excellent GDDR6 bandwidth (~616 GB/s per card) and tensor cores, but lack several primitives their kernels assume.</p>
+    </section>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Feature</th><th>Turing (sm_75, RTX 2080 Ti)</th><th>Ampere (sm_86+) assumption</th><th>Our sm_75 port approach</th></tr></thead>
+      <tbody>
+        <tr><td>INT8 tensor-core MMA</td><td><code>m8n8k16</code> (s32.s8.s8.s32, plus u8.s8 mixed)</td><td><code>m16n8k32</code></td><td>Compose 4× native <code>m8n8k16</code> fragments (2 C regs, 1 A reg, 1 B reg per mma — CPU-verified bit-identical)</td></tr>
+        <tr><td>FP16 tensor-core MMA</td><td><code>m16n8k8</code> (FP32 / FP16 acc)</td><td><code>m16n8k16</code> / <code>m16n8k32</code></td><td><code>m16n8k8</code> tiles; MoE GEMV uses FP32 or half2 grouped FMA with FP32 accumulation</td></tr>
+        <tr><td>BF16</td><td>No native BF16 tensor-core MMA</td><td>Native BF16 MMA</td><td><code>bf2_to_h2</code> convert → FP16 MMA with FP32 accumulators</td></tr>
+        <tr><td>Asynchronous copy</td><td>No <code>cp.async</code></td><td><code>cp.async.cg.shared.global</code> + commit/wait groups</td><td>Synchronous 16-byte shared copies with exact zero-fill on predicate false and release/acquire <code>__threadfence_block()</code></td></tr>
+        <tr><td>Memory barriers</td><td>No hardware <code>mbarrier</code></td><td><code>mbarrier.init</code> / <code>arrive</code> / <code>try_wait</code></td><td>Software parity-tracked shared-word CAS barrier emulation with warp-aggregated arrivals</td></tr>
+        <tr><td>Shared memory limit</td><td><b>65,536 B (64 KiB)</b> opt-in max/block</td><td>99–163 KiB/block</td><td>Template-time shape specialization to <code>S=2</code> rings and smaller tile packs; disable kernels that cannot fit under 63.5 KiB</td></tr>
+        <tr><td>Warp scheduling</td><td>Independent Thread Scheduling (Volta+)</td><td>Same ITS, but many kernels assume lockstep</td><td>Explicit <code>__syncwarp()</code> before lane-0 barrier release (critical — see below)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>Three hard-won lessons from the port</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h3 style="color:var(--accent);">1. The "1-GPU hang" that was an O(TH²) CAS storm</h3>
+        <p style="color:var(--muted);">Our 1-GPU smoke tests appeared to freeze for 35–90 s and got killed by timeouts at varying layers. Host <code>gdb</code> stack sampling revealed the GPU was still advancing — warmup was taking <b>~110 s</b> instead of ~4.5 s because 256–512 threads each CAS-looped on a single shared barrier word per pipeline stage.</p>
+        <p><b>Fix:</b> warp-aggregate arrivals so lane 0 issues one CAS adding <code>+32</code> for the whole warp. Warmup dropped <b>110 s → ~4.5 s</b> (~32× fewer CAS operations).</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent-2);">2. Late greedy divergence under ITS</h3>
+        <p style="color:var(--muted);">Short 95-token tests were bit-identical, so early smoke tests looked clean. Longer 256-token runs diverged around token ~290 on <b>the exact same position</b> — and contexts beyond the 2,048-token local window failed logit-bit checks.</p>
+        <p><b>Fix:</b> under Volta/Turing ITS, <code>lane 0</code> released the barrier while sibling lanes 1..31 still had in-flight <code>st.shared</code> / <code>ld.shared</code> work. Adding <code>__syncwarp()</code> before lane-0 arrival made 3/3 warm runs, draft vs non-draft, and 1-GPU vs 2-GPU <b>100% bit-identical</b> — with zero speed loss.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--coffee);">3. Bandwidth roofline beats kernel complexity</h3>
+        <p style="color:var(--muted);">Generic W4 GEMV only reached ~122 GB/s on a 616 GB/s card. A Turing-native m8n8k16 GEMV hit ~550 GB/s (~4.5× kernel speedup), lifting Qwen4 non-draft decode from ~102.8 to ~122 t/s on 1 GPU.</p>
+        <p>At the end of tuning, non-draft step time is ~26.8 ms on 1 GPU (~600 GB/s effective weight traffic, ~97% of GDDR6 peak) and ~15.5 ms on 2 NVLink GPUs (~85% of combined peak) — so further non-draft gains mostly have to come from reading fewer bytes per step, i.e. good speculative drafting.</p>
+      </div>
+    </div>
+
+    <h2>Interconnect reality on GeForce cards</h2>
+    <ul class="clean">
+      <li><b>NVLink bridge (GPU1 ↔ GPU2):</b> measured SM load/store peer-to-peer bandwidth ~<b>45.8 GB/s</b>, whereas the standard <code>cudaMemcpy</code> P2P path used only <b>~3.47 GB/s</b> on GeForce (copy-engine cap). Kernel-side P2P exchange over NVLink is essential.</li>
+      <li><b>Third GPU (GPU0):</b> sits on a different PCIe host bridge (<code>NODE</code> topology in <code>nvidia-smi topo -m</code>) with <b>P2P disabled</b> relative to GPU1/GPU2 — card-to-card exchange involving GPU0 must stage through host pinned RAM. Single- and dual-GPU results therefore use GPU1 and GPU1+GPU2; 3-GPU scaling is evaluated separately.</li>
+      <li><b>CPU host-loop sensitivity:</b> Qwen4's non-draft host-driven loop is sensitive to CPU C-state wakeups and SMT sibling scheduling on Skylake-X. Never pin both TP2 worker threads to one physical core (causes 12.00 / 18.00 ms OS timeslice quantization); leave non-draft unpinned on warm page cache.</li>
+    </ul>
+
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights © Qwen (Apache-2.0) and Meta (Apache-2.0).
+        </div>
+        <div>
+          <a href="support.html">Support development</a> ·
+          <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format.</div>
+    </div>
+  <p class="meta">Source code, build scripts and issue tracker: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></p>
+</footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

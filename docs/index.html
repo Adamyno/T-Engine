@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview — T-Engine (sm_75 Turing Port)</title>
+  <meta name="description" content="High-throughput LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4-35B-A3B MoE and Muse Glimmer 30B benchmarks, quantization quality, and CUDA kernel porting notes.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="Overview — T-Engine (sm_75 Turing Port)">
+  <meta property="og:description" content="LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4 MoE and Muse Glimmer 30B benchmarks, quantization quality and CUDA porting notes.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html" class="active">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow">Turing (sm_75) · RTX 2080 Ti 22 GB · NVLink</span>
+          <div style="font-size:46px;font-weight:850;letter-spacing:-1.5px;margin-bottom:12px;line-height:1.05;"><span style="color:var(--accent);">T-</span>Engine</div>
+          <h1>Modern MoE &amp; Dense LLMs on 2018 Turing GPUs — at modern speeds.</h1>
+          <p class="lead">High-throughput CUDA inference for <code>sm_75</code> built on QEngine. Qwen4-35B-A3B (MoE) reaches <b>289 t/s</b> with DFlash2 and <b>155.5 t/s</b> non-draft on two modded 22 GB RTX 2080 Ti cards; Muse Glimmer 30B (dense) reaches <b>279.5 t/s</b> with adaptive DFlash-2.</p>
+          <div class="cta-grid">
+            <a class="btn btn-primary" href="qwen4.html">Qwen4 MoE benchmarks</a>
+            <a class="btn btn-violet" href="muse.html">Muse 30B Dense benchmarks</a>
+            <a class="btn" href="quality.html">Quant quality (PPL · KL · Top-1)</a>
+            <a class="btn btn-coffee" href="support.html">☕ Support development</a>
+          </div>
+        </div>
+        <div class="card" style="padding:12px; position:relative; overflow:hidden; border-color:rgba(45,212,191,.35);">
+          <img src="media/brand/art-hero-engine.jpg" alt="T-Engine artwork — fusion-core engine" style="width:100%;height:auto;border-radius:11px;display:block;">
+          <div style="position:absolute;left:26px;bottom:26px;background:rgba(10,17,32,.82);backdrop-filter:blur(6px);border:1px solid rgba(45,212,191,.4);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:700;color:#5eead4;">LLM Fusion Engine · sm_75</div>
+        </div>
+      </div>
+    </section>
+
+    <h2>Benchmark highlights</h2>
+    <div class="banner banner-warn"><b>Never mix MoE and Dense t/s numbers:</b> Qwen4-35B-A3B is a <b>MoE</b> model with ~<b>3B</b> active parameters per token. Muse Glimmer 30B is a <b>DENSE</b> model with ~<b>30B</b> active parameters per token (~10× more weight traffic per step!). Keep their tables separate.</div>
+    <h3>Qwen4-35B-A3B (MoE, ~3B active parameters)</h3>
+    <div class="grid-4">
+  <div class="card"><div class="kpi-val">289.0 t/s</div><div class="kpi-lbl">Qwen4 DFlash2 k=4 · 2 NVLink GPUs CLI median (1 GPU: 223.4 t/s)</div></div>
+  <div class="card"><div class="kpi-val">155.5 t/s</div><div class="kpi-lbl">Qwen4 non-draft k=0 · 2 GPUs (1.91× llama.cpp non-draft 81.5 t/s)</div></div>
+  <div class="card"><div class="kpi-val v">610.9 t/s</div><div class="kpi-lbl">Qwen4 HTTP concurrent requests N=8 aggregate (106.9 t/s per req.)</div></div>
+  <div class="card"><div class="kpi-val c">227.6 t/s</div><div class="kpi-lbl">Qwen4 HTTP wall median (Strata: 108.3 / 129.3 t/s)</div></div>
+</div>
+    <h3>Muse Glimmer 1.5 30B (DENSE, ~30B active parameters)</h3>
+    <div class="grid-4">
+  <div class="card"><div class="kpi-val v">279.5 t/s</div><div class="kpi-lbl">Muse 30B DFlash2 d15 · 2 NVLink GPUs CLI median</div></div>
+  <div class="card"><div class="kpi-val">64.5 t/s</div><div class="kpi-lbl">Muse 30B non-draft d0 · 2 NVLink GPUs (1 GPU: 37.3 t/s)</div></div>
+  <div class="card"><div class="kpi-val v">226.6 t/s</div><div class="kpi-lbl">Muse HTTP wall median, 2 GPUs DFlash2 (1 GPU: 116.7 t/s)</div></div>
+  <div class="card"><div class="kpi-val">100%</div><div class="kpi-lbl">Muse greedy exactness: d0 == d15, 1 GPU == 2 GPUs, 40/40 HTTP cross-mode</div></div>
+</div>
+
+    <h2>Why sm_75 is a different world</h2>
+    <div class="card">
+          <h3 style="margin-top:0;color:var(--accent);">Why sm_75 is a different world</h3>
+          <ul class="clean">
+            <li><b>64 KiB</b> max shared memory per block (Ampere: 99–163&nbsp;KiB)</li>
+            <li>No <code>cp.async</code>, no hardware <code>mbarrier</code>, no <code>m16n8k32</code> INT8 MMA</li>
+            <li>Native <code>m8n8k16</code> INT8 and <code>m16n8k8</code> FP16 tensor cores instead</li>
+            <li>Volta/Turing <b>Independent Thread Scheduling</b> requires strict warp convergence before release fences</li>
+            <li>Measured NVLink SM P2P ~<b>45.8 GB/s</b> (vs ~3.5 GB/s GeForce DMA CE path)</li>
+          </ul>
+          <a class="btn btn-card" style="margin-top:12px;" href="porting.html">Read the sm_75 porting notes →</a>
+        </div>
+
+    <h2>Models &amp; ready-to-run weight packs</h2>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag tag-upstream">MoE · ~3B active</span>
+        <h3 style="margin-top:10px;">Qwen4-35B-A3B</h3>
+        <p style="color:var(--muted);">Hybrid <code>KF4</code> experts + <code>INT8</code> dense (also <code>INT4</code>, <code>INT6</code>, <code>INT4-DenseINT4</code> packs). Native MTP head and optional DFlash2 drafter. Runs on one 22 GB card (with expert cache overflow in host RAM) or two NVLink cards.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="qwen4.html">Full Qwen4 results</a><a class="btn" href="models.html">Weight packs</a></div>
+      </div>
+      <div class="card">
+        <span class="tag tag-warn">Dense · ~30B active</span>
+        <h3 style="margin-top:10px;">Muse Glimmer 1.5 30B</h3>
+        <p style="color:var(--muted);">Official Meta <code>INT4</code> QAT checkpoint (already QEngine-compatible safetensors — no GGUF needed) + Meta <code>DFlash-2</code> assistant. Verified bit-exact non-draft vs DFlash2 and 1-GPU vs 2-GPU on <code>sm_75</code>.</p>
+        <div class="cta-row"><a class="btn btn-violet" href="muse.html">Full Muse results</a><a class="btn" href="models.html">Weight packs</a></div>
+      </div>
+    </div>
+
+    <h2>Quantization quality matters as much as t/s</h2>
+    <p class="lead">A fast model that drifts from the original weights is not a good model. Our per-model quality protocol measures <b>perplexity (PPL)</b>, <b>next-token KL divergence vs the official BF16 reference</b>, <b>top-1 / top-5 agreement</b>, and <b>task accuracy</b> for every quantization, alongside non-draft, MTP, and DFlash2 speeds across context lengths and parallel request counts.</p>
+    <p><a class="btn" href="quality.html">See the quality benchmark protocol &amp; matrix →</a></p>
+
+    <h2>Hardware test bench</h2>
+    <div class="fig"><img src="media/charts/00_qwen4_hardware_setup.png" alt="Hardware and sm_75 topology" loading="lazy"><div class="fig-cap">Test machine: 3× modded RTX 2080 Ti 22 GB. GPU1↔GPU2 share an NVLink bridge (NV2); GPU0 is on PCIe host links only without P2P to GPU1/2, so 2-GPU benchmarks use the NVLink pair.</div></div>
+
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights © Qwen (Apache-2.0) and Meta (Apache-2.0).
+        </div>
+        <div>
+          <a href="support.html">Support development</a> ·
+          <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format.</div>
+    </div>
+  <p class="meta">Source code, build scripts and issue tracker: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></p>
+</footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

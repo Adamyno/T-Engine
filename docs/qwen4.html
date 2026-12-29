@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qwen4-35B-A3B Benchmarks — T-Engine (sm_75 Turing Port)</title>
+  <meta name="description" content="High-throughput LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4-35B-A3B MoE and Muse Glimmer 30B benchmarks, quantization quality, and CUDA kernel porting notes.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="Qwen4-35B-A3B Benchmarks — T-Engine (sm_75 Turing Port)">
+  <meta property="og:description" content="LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4 MoE and Muse Glimmer 30B benchmarks, quantization quality and CUDA porting notes.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html" class="active">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">MoE · 35B total / ~3B active · KF4 experts + INT8 dense</span>
+      <h1>Qwen4-35B-A3B on sm_75 (Turing)</h1>
+      <p class="lead">Measured on 1× and 2× modded RTX 2080 Ti 22 GB (<code>sm_75</code>). Greedy temperature=0, context limit 32,768 tokens, CUDA decode graphs ON. Custom Turing W4 GEMV (<code>w1</code>) and the <code>FLASH_PFB=1</code> prefill-batch router fix are enabled where indicated.</p>
+    </section>
+    <div class="grid-4">
+  <div class="card"><div class="kpi-val">289.0 t/s</div><div class="kpi-lbl">Qwen4 DFlash2 k=4 · 2 NVLink GPUs CLI median (1 GPU: 223.4 t/s)</div></div>
+  <div class="card"><div class="kpi-val">155.5 t/s</div><div class="kpi-lbl">Qwen4 non-draft k=0 · 2 GPUs (1.91× llama.cpp non-draft 81.5 t/s)</div></div>
+  <div class="card"><div class="kpi-val v">610.9 t/s</div><div class="kpi-lbl">Qwen4 HTTP concurrent requests N=8 aggregate (106.9 t/s per req.)</div></div>
+  <div class="card"><div class="kpi-val c">227.6 t/s</div><div class="kpi-lbl">Qwen4 single-user HTTP wall median (Strata HTTP: 108.3 / 129.3 t/s)</div></div>
+</div>
+
+    <div class="banner banner-info"><b>Protocol fairness:</b> Non-draft (<code>k=0</code>) is separated from speculative (<code>k=4</code> DFlash2 / MTP). <code>llama.cpp</code> and <b>Strata</b> ran GGUF <code>UD-Q4_K_XL</code> (Strata with its Turing tuning <code>STRATA_SM75_PERF=1</code>, KV int8, native MTP <code>spec=2</code>), while T-Engine ran QEngine <code>KF4</code> expert + <code>INT8</code> dense safetensors with the <b>DFlash2</b> draft model. Quant packing and drafter design differ — these are end-to-end engine comparisons on identical hardware. A pure <b>T-Engine MTP-only</b> run (<code>FLASH_DFLASH=0 --k 2</code>, same speculative method as Strata's <code>spec=2</code>) is scheduled for the next matrix update.</div>
+
+    <h2>Decode speed vs llama.cpp and Strata</h2>
+    <div class="fig"><img src="media/charts/01_qwen4_decode_comparison.png" alt="Qwen4 decode throughput comparison" loading="lazy"><div class="fig-cap">Pure decode t/s excluding prefill. Non-draft T-Engine k=0 warm median runs on hu_moe (gen=128; step time varied &lt;0.1% across 4 test prompts). Other bars are medians of 5 prompts at gen=256.</div></div>
+    <div class="table-wrap"><table><thead><tr><th>Configuration</th><th>Mode</th><th class="num">Median t/s</th><th>Notes</th></tr></thead><tbody><tr><td>llama.cpp UD-Q4_K_XL (-ngl 99, Q8 KV)</td><td>non-draft (2 GPUs)</td><td class="num">81.5</td><td>predicted_per_second median; HTTP wall 78.8 on /v1/completions</td></tr><tr><td>Strata STRATA_SM75_PERF=1 (KV int8)</td><td>MTP spec=2 (1 GPU)</td><td class="num">101.1</td><td>HTTP wall 88.8 (pass 1) / 109.6 (pass 2)</td></tr><tr><td>Strata STRATA_SM75_PERF=1 (KV int8)</td><td>MTP spec=2 (2 GPUs)</td><td class="num">130.8</td><td>HTTP wall 108.3 (pass 1) / 129.3 (pass 2)</td></tr><tr><td><b>T-Engine k=0 (w1)</b></td><td>non-draft (1 GPU)</td><td class="num"><b>~122.2</b></td><td>fits in 21.96 GB VRAM with host-RAM expert cache (100% hit rate)</td></tr><tr><td><b>T-Engine k=0 (w1)</b></td><td>non-draft (2 NVLink GPUs)</td><td class="num"><b>~155.5</b></td><td>1.91× llama.cpp non-draft; faster than Strata 2-GPU MTP decode (130.8)</td></tr><tr><td><b>T-Engine k=4 (w1, PFB=1)</b></td><td>DFlash2 (1 GPU)</td><td class="num"><b>223.4</b></td><td>prompts: 117.6 – 263.6 t/s</td></tr><tr><td><b>T-Engine k=4 (w1, PFB=1)</b></td><td>DFlash2 (2 NVLink GPUs)</td><td class="num"><b>289.0</b></td><td>prompts: 143.0 – 312.6 t/s</td></tr></tbody></table></div>
+
+    <h2>Acceptance per prompt: why fixed k=4 loses on prose</h2>
+    <div class="fig"><img src="media/charts/02_qwen4_prompt_acceptance.png" alt="Per-prompt acceptance and t/s" loading="lazy"><div class="fig-cap">On code, math and logic, fixed k=4 DFlash2 reaches ~1.8–2.0× non-draft speed. On low-acceptance creative Hungarian prose (1.31–1.47 tok/step), fixed k=4 falls slightly below non-draft. T-Engine's adaptive drafter settings mitigate this when depth adaptation is enabled.</div></div>
+
+    <h2>OpenAI HTTP server &amp; concurrency</h2>
+    <div class="fig"><img src="media/charts/03_qwen4_http_and_concurrency.png" alt="HTTP wall throughput and concurrency" loading="lazy"><div class="fig-cap">Left: non-stream /v1/chat/completions wall throughput (T-Engine and Strata received identical usage.prompt_tokens: 76, 96, 91, 91, 64). Right: unique per-request prompts, max_tokens=128, FLASH_PAR=tp, PFB=1.</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Concurrent requests</th><th class="num">Aggregate t/s (PFB=1)</th><th class="num">Per-request median wall t/s</th><th class="num">Aggregate t/s (PFB=0)</th></tr></thead>
+      <tbody>
+        <tr><td>N = 1</td><td class="num">156.1</td><td class="num">156.2</td><td class="num">169.2</td></tr>
+        <tr><td>N = 2</td><td class="num">283.8</td><td class="num">155.4</td><td class="num">263.4</td></tr>
+        <tr><td>N = 4</td><td class="num">376.5</td><td class="num">145.4</td><td class="num">338.1</td></tr>
+        <tr><td><b>N = 8</b></td><td class="num"><b>610.9</b></td><td class="num"><b>106.9</b></td><td class="num">563.5</td></tr>
+      </tbody>
+    </table></div>
+    <p style="color:var(--muted);font-size:13.5px;">HTTP flags: <code>FLASH_PAR=tp</code> (plain TP2 — upstream hybrid D3 SM-partitioned prefill stalls on <code>sm_75</code>), <code>FLASH_DN_CHUNK=0</code>, <code>w1</code> GEMV, max context 32k, max_num_seqs=16, KV pool ~1.23M tokens.</p>
+
+    <h2>Long prompt prefill &amp; 2-GPU router fix</h2>
+    <div class="fig"><img src="media/charts/04_qwen4_kernel_optimizations.png" alt="Kernel optimizations and exactness" loading="lazy"><div class="fig-cap">Turing m8n8k16 W4 GEMV hits ~550 GB/s at m=1 (vs ~122 GB/s for the original generic kernel). The PFB=1 router fix replaces the 101 KiB smem kernel with Turing rows8 on the prefill stream (+24% prefill on a 2,554-token prompt).</div></div>
+
+    <h2>Exactness &amp; reproducibility</h2>
+    <div class="grid-2">
+      <div class="card banner-ok" style="border:1px solid rgba(52,211,153,.3);">
+        <h3>Verified bit-exact</h3>
+        <ul class="clean">
+          <li><b>Custom W4 GEMV (<code>w1</code>) vs original (<code>w0</code>), non-draft:</b> 10/10 configs (1 &amp; 2 GPUs × 5 prompts), <b>2,560/2,560 tokens exact</b>.</li>
+          <li><b>PFB=1 router fix vs PFB=0:</b> <b>128/128 tokens exact</b> on the previously failing 82-token prompt.</li>
+          <li><b>1-GPU non-draft warm runs</b> (unpinned CPU, warm page cache): 122.4 and 122.1 t/s consecutive runs (122.4 / 122.2 t/s step-time equivalent); 2-GPU 155.8 / 155.5 / 155.3 t/s.</li>
+        </ul>
+      </div>
+      <div class="card banner-info" style="border:1px solid rgba(96,165,250,.3);">
+        <h3>MoE reduction &amp; speculative nuance</h3>
+        <ul class="clean">
+          <li>Default MoE down-projection reduction is <b>not batch-invariant</b> (<code>m=1</code> vs verify <code>m</code> rows): default <code>k=4</code> greedy text diverges from <code>k=0</code> after ~5–175 tokens on near-tie logits.</li>
+          <li>With batch-invariant MoE down sums (<code>FLASH_MOE_DN_FX=1</code>), <b><code>k=4</code> matches <code>k=0</code> token-for-token</b> (3/3 prompts, 256/256 tokens on 2 GPUs).</li>
+        </ul>
+      </div>
+    </div>
+
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights © Qwen (Apache-2.0) and Meta (Apache-2.0).
+        </div>
+        <div>
+          <a href="support.html">Support development</a> ·
+          <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format.</div>
+    </div>
+  <p class="meta">Source code, build scripts and issue tracker: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></p>
+</footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

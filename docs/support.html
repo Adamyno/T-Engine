@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support Development — T-Engine (sm_75 Turing Port)</title>
+  <meta name="description" content="High-throughput LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4-35B-A3B MoE and Muse Glimmer 30B benchmarks, quantization quality, and CUDA kernel porting notes.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="Support Development — T-Engine (sm_75 Turing Port)">
+  <meta property="og:description" content="LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4 MoE and Muse Glimmer 30B benchmarks, quantization quality and CUDA porting notes.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="support.html" class="active">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">Support Independent Hardware &amp; Kernel Engineering</span>
+      <h1>Support T-Engine development</h1>
+      <p class="lead">Keeping 2018 Turing cards fast in the modern LLM era takes deep kernel work, long benchmark nights and real power bills. If these benchmarks help you get more out of your RTX 20-series cards, consider buying a coffee or sponsoring ongoing development.</p>
+    </section>
+
+    <div class="grid-2" style="margin-top:26px;grid-template-columns:minmax(0,540px);justify-content:center;">
+      <div class="card" style="border-color:#ffdd00; text-align:left;">
+        <span class="tag tag-warn">One-time · 1-click coffee</span>
+        <h3 style="font-size:24px; margin-top:12px;">☕ Buy Me a Coffee</h3>
+        <p style="color:var(--muted);">Direct one-time support in HUF via our live Buy Me a Coffee page. Choose a preset or any custom amount — every coffee helps fund kernel tuning and benchmarks.</p>
+        <div style="margin:22px 0 4px; padding:22px 14px; background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; text-align:center;">
+          <!-- Replace adamyno with the real Buy Me a Coffee handle after registering -->
+          <a href="https://buymeacoffee.com/adamyno" target="_blank" rel="noopener">
+            <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height:58px; width:auto; max-width:100%;">
+          </a>
+        </div>
+      </div>
+
+      </div>
+
+    <h2>What your support funds (public roadmap)</h2>
+    <ul class="clean">
+      <li><b>Quantization quality &amp; speed atlas:</b> full per-quant PPL, KL, Top-1/Top-5 and speed matrices (INT4 / KF4 / INT6 / NF4 / Q8 cross-engine comparisons) on Turing hardware.</li>
+      <li><b>3-GPU scaling on non-P2P PCIe:</b> profiling and optimizing expert / tensor exchange over host-pinned memory for the third card that lacks NVLink.</li>
+      <li><b>Native INT8 language GEMV on sm_75:</b> <code>m8n8k16</code> s8.s8 language GEMV kernels so dense models like Muse Glimmer can run higher-bit weights directly in T-Engine.</li>
+      <li><b>Vision tower verification on Muse Glimmer sm_75:</b> live multimodal tests (image understanding + prefill/decode throughput).</li>
+      <li><b>Adaptive speculative depth on Qwen4:</b> eliminating the low-acceptance prose penalty seen with fixed-depth verification while preserving 289+ t/s code decode.</li>
+      <li><b>Q8 and long-context tests up to 32k–128k:</b> prefill throughput, decode-at-depth and concurrent slot scaling.</li>
+    </ul>
+
+    <h2>Recognition &amp; upstream credits</h2>
+    <p>We stand on the shoulders of open-source work: <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a> (Krzysztof Jagus, MIT) provides the base engine architecture; <b>Qwen</b> and <b>Meta</b> publish the models (Apache-2.0); <b>Strata</b> (<a href="https://github.com/Niko1221/Strata" target="_blank" rel="noopener">Niko1221/Strata</a>) has built a thriving ecosystem of community quant packs and inspiration for presenting local-inference benchmarks.</p>
+
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights © Qwen (Apache-2.0) and Meta (Apache-2.0).
+        </div>
+        <div>
+          <a href="support.html">Support development</a> ·
+          <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format.</div>
+    </div>
+  <p class="meta">Source code, build scripts and issue tracker: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></p>
+</footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

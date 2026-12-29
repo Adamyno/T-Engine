@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Models & Weight Packs — T-Engine (sm_75 Turing Port)</title>
+  <meta name="description" content="High-throughput LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4-35B-A3B MoE and Muse Glimmer 30B benchmarks, quantization quality, and CUDA kernel porting notes.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="Models & Weight Packs — T-Engine (sm_75 Turing Port)">
+  <meta property="og:description" content="LLM inference on 2018 Turing GPUs (RTX 2080 Ti 22 GB, sm_75): Qwen4 MoE and Muse Glimmer 30B benchmarks, quantization quality and CUDA porting notes.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html" class="active">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">Weights &amp; Checkpoints</span>
+      <h1>Models &amp; ready-to-run weight packs</h1>
+      <p class="lead">Most T-Engine quants you need are already published on Hugging Face by upstream QEngine (<code>bpx03</code>) and Meta (<code>meta-models</code>). T-Engine's native checkpoints are <b>safetensors in QEngine's format</b>, not GGUF — they do not load in llama.cpp, and GGUFs do not load in T-Engine's native kernels.</p>
+    </section>
+
+    <h2>Qwen4-35B-A3B (MoE)</h2>
+    <p>Download command pattern (from Hugging Face): <code>hf download &lt;repo_id&gt; --local-dir models/&lt;name&gt;</code>. Optional DFlash2 drafter goes in <code>&lt;model_dir&gt;/dflash2</code> (or let QEngine ≥2.4 auto-fetch it on first start).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Pack</th><th>Hugging Face repo</th><th>Quant layout</th><th class="num">Download size</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><b>A-KF</b> (measured)</td><td><a href="https://huggingface.co/bpx03/Qwen4-35B-A3B-KF4-DenseINT8-QEngine" target="_blank" rel="noopener">bpx03/Qwen4-35B-A3B-KF4-DenseINT8-QEngine</a></td><td>KF 4-bit experts, INT8 dense at load</td><td class="num">46.87 GB</td><td>Recommended default; 1 or 2 GPUs</td></tr>
+        <tr><td><b>A</b> (INT4)</td><td><a href="https://huggingface.co/bpx03/Qwen4-35B-A3B-INT4-DenseINT8-QEngine" target="_blank" rel="noopener">bpx03/Qwen4-35B-A3B-INT4-DenseINT8-QEngine</a></td><td>INT4 experts + shared/PLE k,v</td><td class="num">47.38 GB</td><td>~Same size/speed class as A-KF, higher KL</td></tr>
+        <tr><td><b>A-INT6</b> (INT6)</td><td><a href="https://huggingface.co/bpx03/Qwen4-35B-A3B-INT6-DenseINT8-QEngine" target="_blank" rel="noopener">bpx03/Qwen4-35B-A3B-INT6-DenseINT8-QEngine</a></td><td>INT6 experts, INT8 dense</td><td class="num">54.92 GB</td><td>Highest fidelity; 2 GPUs recommended</td></tr>
+        <tr><td><b>B</b> (Dense INT4)</td><td><a href="https://huggingface.co/bpx03/Qwen4-35B-A3B-INT4-DenseINT4-QEngine" target="_blank" rel="noopener">bpx03/Qwen4-35B-A3B-INT4-DenseINT4-QEngine</a></td><td>INT4 experts + INT4 dense trunk</td><td class="num">~46 GB</td><td>Speed-oriented; upstream KL 0.131</td></tr>
+        <tr><td>DFlash2 drafter</td><td><a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2" target="_blank" rel="noopener">RadixArk/Qwen4-35B-A3B-Dflash2</a></td><td>Block draft model</td><td class="num">0.79 GB</td><td>Optional (pure MTP also works via FLASH_DFLASH=0)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Qwen4 GGUF (for llama.cpp and Strata baselines)</h3>
+    <ul class="clean">
+      <li><a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF" target="_blank" rel="noopener"><code>unsloth/Qwen4-35B-A3B-GGUF</code></a> — <code>UD-Q4_K_XL</code> (<b>36.24 GB</b>, 2 shards — measured baseline), <code>UD-Q6_K_XL</code>, <code>Q8_0</code> (<b>59.99 GB</b>, 2 shards), <code>UD-Q8_K_XL</code> (63.41 GB).</li>
+    </ul>
+
+    <h2>Muse Glimmer 1.5 30B (DENSE)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Pack</th><th>Hugging Face repo</th><th>Format</th><th class="num">Size</th><th>Runs in</th></tr></thead>
+      <tbody>
+        <tr><td><b>Muse INT4 (measured)</b></td><td><a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4" target="_blank" rel="noopener">meta-models/Muse-Glimmer-1.5-30B-INT4</a></td><td>Official Meta QAT INT4 safetensors (QEngine layout)</td><td class="num">16.05 GB</td><td><b>T-Engine / QEngine glimmer</b></td></tr>
+        <tr><td><b>DFlash-2 INT4 assistant</b></td><td><a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4-assistant" target="_blank" rel="noopener">meta-models/Muse-Glimmer-1.5-30B-INT4-assistant</a></td><td>Official DFlash-2 drafter</td><td class="num">1.75 GB</td><td><b>T-Engine / QEngine glimmer</b> (<code>GLIMMER_DRAFTER</code>)</td></tr>
+        <tr><td>Muse BF16 reference</td><td><a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B" target="_blank" rel="noopener">meta-models/Muse-Glimmer-1.5-30B</a></td><td>BF16 safetensors</td><td class="num">~60.4 GB</td><td>Reference / quantization source</td></tr>
+        <tr><td>Meta GGUF Q4_K</td><td><a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF" target="_blank" rel="noopener">meta-models/Muse-Glimmer-1.5-30B-GGUF</a></td><td><code>INT4-Q4_K.gguf</code> (15.69 GB)</td><td class="num">15.69 GB</td><td>llama.cpp / Strata</td></tr>
+        <tr><td><b>Unsloth Muse GGUFs (incl. Q8_0)</b></td><td><a href="https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF" target="_blank" rel="noopener">unsloth/Muse-Glimmer-1.5-30B-GGUF</a></td><td><code>Q8_0</code> (29.61 GB), <code>UD-Q6_K_XL</code> (26.25 GB), <code>UD-Q4_K_XL</code> (15.69 GB), BF16</td><td class="num">varies</td><td>llama.cpp / Strata</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="banner banner-info">
+      <b>Why Q8 is not a simple switch on T-Engine today:</b>
+      <ul style="margin-bottom:0;">
+        <li><b>Qwen4:</b> T-Engine / QEngine <code>qfn</code> expert kernels target <code>KF4</code>, <code>INT4</code>, <code>INT6</code> and <code>NF4</code> expert formats (dense layers are quantized to INT8 at load); <code>tools/qformats/convert.py</code> has no <code>INT8</code> expert target for Qwen4. Q8_0 GGUF speed/quality is measured via <code>llama.cpp</code>.</li>
+        <li><b>Muse Glimmer:</b> T-Engine's <code>glimmer</code> language GEMV kernels read INT4 packed weights (<code>W_I8</code> is currently used only in the vision tower). Muse Q8_0 GGUF (<code>unsloth</code>, 29.61 GB) runs on 2×22 GB GPUs in <code>llama.cpp</code> and gives a direct measured Q8 baseline. A native <code>m8n8k16</code> INT8 language GEMV path is on the roadmap.</li>
+      </ul>
+    </div>
+
+    <h2>Future community quant packs (planned under a dedicated HF org/repo)</h2>
+    <p>For weights that are <b>not</b> already hosted upstream, new builds (such as <code>qwen4:a-nf4</code> NF4 experts — which has no official QEngine release — or GPTQ <code>quality</code>-mode builds calibrated on a curated multilingual / Hungarian corpus) can be converted with upstream <code>tools/qformats/convert.py</code> and published on Hugging Face with <code>license: apache-2.0</code>, <code>base_model</code> attribution, pinned revision SHA and a full benchmark card.</p>
+
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Model weights © Qwen (Apache-2.0) and Meta (Apache-2.0).
+        </div>
+        <div>
+          <a href="support.html">Support development</a> ·
+          <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2). Every result table states its exact measurement protocol and quantization format.</div>
+    </div>
+  <p class="meta">Source code, build scripts and issue tracker: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></p>
+</footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>
