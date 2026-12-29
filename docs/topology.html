@@ -221,7 +221,30 @@
     <p style="font-size:12.5px;color:var(--muted);">Both prompts returned correct answers: clean <code>is_prime</code> Python code, and Hungarian step-by-step math reaching <code>24 km</code> (42 + 12 = 54 km day two; 120 − 42 − 54 = 24 km). Identical greedy answer text between HTTP MTP k=0 and k=3 on these prompts. Note: server default reasoning effort produced ~98 thinking tokens and forced-close budget handling at max_tokens=200 (use higher max_tokens or lower reasoning effort in interactive clients). After every test all GPUs returned to 1 MiB and llama-swap stayed untouched.</p>
 
 
-<h2>Reproduce on your own Turing cards</h2>
+<h2 id="flash422-sm75">NemoChonk-Flash 422B on Turing (external llama.cpp sm_75 reference) — PRELIMINARY SMOKE TEST</h2>
+    <div class="banner banner-info" style="border-left:4px solid #f59e0b;margin:12px 0;">
+      <b>Preliminary smoke test only — unoptimized baseline.</b> These are early bring-up / smoke-test measurements on external <code>llama.cpp</code> (<code>sm_75</code>, commit <code>3234c400</code>, <code>-cmoe</code> host <code>mmap</code> experts), <b>not</b> T-Engine native-kernel runs. <b>Optimization (I/O scheduling, expert caching, batching) comes afterwards</b> — tracked as an important post-smoke track in <a href="https://github.com/Adamyno/T-Engine/issues/22">#22</a>, and it does not block the <code>1.0.0</code> engine-completeness gate.
+    </div>
+    <p style="color:var(--muted);font-size:13px;">Model: <b>NemoChonk-Flash-422B-A24B-Preview</b> (MoE ~24B active / 422B total). Hardware: <b>3× modded RTX 2080 Ti 22 GB</b> (<code>sm_75</code>), greedy <code>temp=0</code>, prompts <code>code_py</code> and <code>hu_math</code>, after a discarded warmup. Weights compared on NVMe SSD: <b>IQ2_M</b> (~157.7 GB) vs <b>IQ2_XXS</b> (120.30 GB, 3 shards, imatrix) while keeping the official <b>9.44 GB</b> MTP sidecar GGUF. Same <code>llama.cpp</code> binary and commit in both runs. Raw JSON: <a href="tengine/results/flash422_iq2xxs_smoke_sm75.json">flash422_iq2xxs_smoke_sm75.json</a> · Issue <a href="https://github.com/Adamyno/T-Engine/issues/15">#15</a>.</p>
+    <img src="media/charts/topo_08_422b_iq2xxs_smoke_sm75.png" alt="422B IQ2_XXS vs IQ2_M preliminary smoke test" style="width:100%;max-width:1150px;border-radius:10px;border:1px solid var(--border);margin:10px 0;">
+    <div style="overflow-x:auto;">
+    <table style="font-size:12.5px;">
+      <thead><tr><th>Quant &amp; mode (llama.cpp -cmoe)</th><th class="num">code_py median (runs)</th><th class="num">hu_math median (runs)</th><th class="num">2-prompt mean</th><th>Major page faults per run (representative warm runs)</th></tr></thead>
+      <tbody>
+        <tr><td><b>IQ2_M</b> non-draft (157.7 GB mmap)</td><td class="num">7.15</td><td class="num">6.40</td><td class="num">6.78</td><td><code>1,175</code> / <code>4,239</code> (cold r1: <code>15,429</code> / <code>30,426</code>)</td></tr>
+        <tr><td><b>IQ2_XXS</b> non-draft (120.3 GB SSD)</td><td class="num"><b>8.95</b> (8.7 / 9.2)</td><td class="num"><b>9.10</b> (9.0 / 9.2)</td><td class="num"><b>9.02</b></td><td><b><code>8</code> / <code>8</code></b> (later warm runs <code>8</code> and <code>6</code>)</td></tr>
+        <tr><td><b>IQ2_XXS</b> MTP k=2</td><td class="num">8.25 (8.0 / 8.5)</td><td class="num">9.80 (9.8 / 9.8)</td><td class="num">9.03</td><td><code>598</code> / <code>4</code> (r1 cold-ish: <code>3,735</code> / <code>529</code>)</td></tr>
+        <tr><td><b>IQ2_XXS</b> MTP k=3</td><td class="num">7.55 (7.5 / 7.6)</td><td class="num">8.75 (8.7 / 8.8)</td><td class="num">8.15</td><td><code>9</code> / <code>5</code> (r1: <code>294</code> / <code>502</code>)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <ul style="font-size:13.5px;line-height:1.55;">
+      <li><b>Page-cache fit is decisive for mmap experts:</b> the smaller 120.3 GB IQ2_XXS quant fits far better inside host page-cache than 157.7 GB IQ2_M — warm non-draft major page faults drop to 6–8 per run, and non-draft decode improves by +25% (code) and +42% (math).</li>
+      <li><b>MTP thrashing disappears, but CPU-expert math still bounds speedup:</b> IQ2_M MTP triggered 18,594–130,155 major faults per run and dropped to 2.5–3.8 t/s on several runs. IQ2_XXS eliminates those fault storms (4–3,735 faults), yet under <code>-cmoe</code> extra draft rows multiply CPU expert compute, so non-draft remains best overall on <code>code_py</code> (and ties on average).</li>
+      <li><b>Next step after smoke tests:</b> I/O scheduling (async <code>O_DIRECT</code> / <code>io_uring</code>, offset-sorted batching, cross-layer lookahead prefetch, anti-thrash expert cache admission) is tracked in <a href="https://github.com/Adamyno/T-Engine/issues/22">#22</a>.</li>
+    </ul>
+
+    <h2>Reproduce on your own Turing cards</h2>
     <p>T-Engine includes a standalone, <code>sudo</code>-free benchmark tool with all presets above: <a href="https://github.com/Adamyno/T-Engine/blob/main/tools/tengine/bench_topology_sm75.py" target="_blank" rel="noopener"><code>tools/tengine/bench_topology_sm75.py</code></a>. Inspect the planned runs first:</p>
     <pre><code>python3 tools/tengine/bench_topology_sm75.py --suite all --profile canonical --out ./topo_out --dry-run</code></pre>
 

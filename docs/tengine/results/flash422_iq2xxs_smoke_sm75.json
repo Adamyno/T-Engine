@@ -1,0 +1,147 @@
+{
+  "status": "preliminary_smoke_test_unoptimized",
+  "optimization_note": "Preliminary smoke test only. Optimization (I/O scheduling, expert caching, batching) is deferred to post-bring-up follow-up work and does not block the 1.0.0 engine-completeness gate.",
+  "lane": "external_llama_cpp_sm_75_reference (not a T-Engine native kernel run)",
+  "hardware": {
+    "gpus": "3x modded RTX 2080 Ti 22 GB (sm_75), GPU1-GPU2 NVLink, GPU0 PCIe-only",
+    "model_storage": "NVMe SSD"
+  },
+  "llama_cpp_commit": "3234c400b5191de9bab75da54f77ef7c700f6f34",
+  "model": "NemoChonk-Flash-422B-A24B-Preview",
+  "quants_compared": {
+    "IQ2_M": {
+      "total_weight_bytes_approx": 157700000000.0,
+      "note": "removed later after owner-approved replacement by IQ2_XXS; official MTP sidecar kept"
+    },
+    "IQ2_XXS": {
+      "shard_bytes": {
+        "shard_1": 41416965184,
+        "shard_2": 40693139840,
+        "shard_3": 38188668416
+      },
+      "total_shard_bytes": 120298773440,
+      "total_shard_gb_decimal": 120.3,
+      "imatrix": "Xylolabs"
+    }
+  },
+  "official_mtp_sidecar_bytes": 9437354304,
+  "prompts": [
+    "code_py",
+    "hu_math"
+  ],
+  "greedy_temp": 0.0,
+  "results_decode_tps": {
+    "IQ2_M": {
+      "non_draft": {
+        "code_py_median": 7.15,
+        "hu_math_median": 6.4,
+        "mean_2prompts": 6.78
+      },
+      "mtp_k2": {
+        "code_py_median": 3.1,
+        "hu_math_median": 3.55
+      },
+      "mtp_k3": {
+        "code_py_median": 3.6,
+        "hu_math_median": 6.25
+      }
+    },
+    "IQ2_XXS": {
+      "non_draft": {
+        "code_py_median": 8.95,
+        "code_py_runs": [
+          8.7,
+          9.2
+        ],
+        "code_py_extra_warm": [
+          9.2,
+          9.2
+        ],
+        "hu_math_median": 9.1,
+        "hu_math_runs": [
+          9.0,
+          9.2
+        ],
+        "mean_2prompts": 9.02
+      },
+      "mtp_k2": {
+        "code_py_median": 8.25,
+        "code_py_runs": [
+          8.0,
+          8.5
+        ],
+        "hu_math_median": 9.8,
+        "hu_math_runs": [
+          9.8,
+          9.8
+        ]
+      },
+      "mtp_k3": {
+        "code_py_median": 7.55,
+        "code_py_runs": [
+          7.5,
+          7.6
+        ],
+        "hu_math_median": 8.75,
+        "hu_math_runs": [
+          8.7,
+          8.8
+        ]
+      }
+    }
+  },
+  "major_faults_per_run": {
+    "IQ2_XXS": {
+      "non_draft_code_py": [
+        3019,
+        8,
+        8,
+        8
+      ],
+      "non_draft_hu_math": [
+        1026,
+        8,
+        6,
+        6
+      ],
+      "mtp_k2": [
+        3735,
+        598,
+        529,
+        4
+      ],
+      "mtp_k3": [
+        294,
+        9,
+        502,
+        5
+      ]
+    },
+    "IQ2_M": {
+      "non_draft_code_py": [
+        15429,
+        1175
+      ],
+      "non_draft_hu_math": [
+        30426,
+        4239
+      ],
+      "mtp_k2": [
+        72729,
+        130155,
+        96742,
+        82778
+      ],
+      "mtp_k3": [
+        126591,
+        26429,
+        29764,
+        18594
+      ]
+    }
+  },
+  "issues": {
+    "model_track": 15,
+    "io_scheduling_track": 22
+  }
+}
