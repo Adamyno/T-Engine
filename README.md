@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/🌐_Website-adamyno.github.io%2FT--Engine-2dd4bf" alt="Project Website"></a>
-  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/🌐_Website-adamyno.github.io%2FT--Engine-2dd4bf" alt="Project Website"></a>
+  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/Website-adamyno.github.io%2FT--Engine-2dd4bf?logo=githubpages&logoColor=white" alt="Project Website"></a>
+  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/Website-adamyno.github.io%2FT--Engine-2dd4bf?logo=githubpages&logoColor=white" alt="Project Website"></a>
   <img src="https://img.shields.io/badge/arch-sm__75%20(Turing)-2dd4bf" alt="Architecture sm_75">
   <img src="https://img.shields.io/badge/GPUs-RTX%202080%20Ti%2022GB-76b900" alt="RTX 2080 Ti 22GB">
   <img src="https://img.shields.io/badge/license-MIT%20(port)-blue" alt="MIT port license">
