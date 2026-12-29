@@ -226,6 +226,7 @@ Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno
 | [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek] dsv4 sm_75 CPU-only compile audit, kernel gap analysis and RAM/VRAM capacity plan | M2 | ⚪ Queued |
 | [#8](https://github.com/Adamyno/T-Engine/issues/8) | [llama-swap] Production tuning and monitoring of T-Engine models in llama-swap (SIGHUP reload only) | M1 | ⚪ Queued |
 | [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | ⚪ Queued |
+| [#11](https://github.com/Adamyno/T-Engine/issues/11) | [Upstream] Selective QEngine 2.7.2 integration for qfn, glimmer and server (preserve sm_75 guards and DmtryJS mistral5) | M1 | ⚪ Queued |
 
 **Next milestone gate:** storage cleanup is only considered once Qwen4 and Muse are *fullos* and @Adamyno explicitly approves the cleanup list (see [#6](https://github.com/Adamyno/T-Engine/issues/6)).
 

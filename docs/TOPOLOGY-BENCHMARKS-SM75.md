@@ -75,3 +75,21 @@ T-Engine ships a standalone, `sudo`-free benchmark script with all of these topo
 python3 tools/tengine/bench_topology_sm75.py --suite all --profile canonical --out ./topo_out --dry-run
 # Remove --dry-run after setting TENGINE_QWEN4_* and TENGINE_MUSE_* environment variables (see --help).
 ```
+
+---
+
+## Canonical non-draft (k=0) and DFlash2 (k=4) speed across topologies (Qwen4 A-KF, public main clean build)
+
+![Qwen4 canonical speed by topology](media/charts/topo_01_qwen4_topology_speed.png)
+
+Protocol: exact `.ids` prompts `hu_moe` (154.8 class), `hu_math`, `code_py`, `hu_nothink` — 4-prompt medians (do not mix with 5-prompt medians containing `en_logic`). Non-draft `k=0`: `FLASH_PFB=0`, `FLASH_DN_CHUNK=0`, `QE_SM75_W4M1=1`, `FLASH_MOE_DN_FX` off, `gen=192`, median of 3 fresh processes (step-median `t/s`). DFlash2 `k=4`: `FLASH_PFB=1`, `gen=256`, median of 2 runs after warmup (device-loop `t/s`). Raw JSON: `docs/tengine/results/qwen4_topology_speed_canonical.json` (GitHub issue `#1`).
+
+| Topology / mode | k=0 median (t/s) | k=0 per prompt (hu_moe / hu_math / code_py / hu_nothink) | k=4 median (t/s) | k=4 per prompt (same order) | Ratio k=0 / k=4 vs NVLink 1,2 |
+|---|---:|---|---:|---|---|
+| 1 GPU anchor (GPU1) (Single card, no TP) | 121.36 | 121.4 / 121.5 / 121.2 / 121.4 | 197.43 | 164.6 / 230.2 / 263.4 / 117.3 | 0.78× / 0.76× |
+| NVLink pair (1,2 TP) (vis=1,2, TP decode) | 154.68 | 154.6 / 154.8 / 154.8 / 154.3 | 260.80 | 227.3 / 294.3 / 313.2 / 141.6 | 1.00× / 1.00× |
+| PCIe-only pair (0,1 TP) (vis=0,1, host-staged TP (no P2P)) | 146.31 | 146.4 / 146.6 / 146.0 / 146.2 | 242.85 | 210.8 / 274.9 / 291.0 / 130.2 | 0.95× / 0.93× |
+| All 3 GPUs (0,1,2 TP) (vis=0,1,2, 3-way TP) | 161.16 | 161.0 / 161.3 / 161.3 / 161.0 | 233.70 | 182.9 / 284.5 / 327.4 / 139.9 | 1.04× / 0.90× |
+| Hybrid pp_prefill (vis=1,2,0, FLASH_PAR=pp_prefill, TP=2 on NVLink 1,2) | 153.62 | 154.3 / 154.3 / 145.6 / 152.9 | 239.05 | 204.3 / 283.6 / 273.8 / 139.9 | 0.99× / 0.92× |
+
+`pptp` layout (`vis=1,2,0`, `FLASH_PAR=pptp`, `MAP=0,1|2`) uses its own pipeline decode loop: non-draft pipeline decode 132.47 t/s (132.3 / 129.8 / 133.8 / 132.6); batched pipeline loop with MTP drafts 182.80 t/s (167.4 / 198.2 / 205.1 / 117.0) — not qfn DFlash2, so reported separately and excluded from the DFlash2 bar chart.
