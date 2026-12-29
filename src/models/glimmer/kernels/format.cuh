@@ -6,6 +6,9 @@
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>
 #include "../format.h"
+#ifdef QE_SM75_PORT
+#include "sm75_prims.cuh"
+#endif
 
 #define DI __device__ __forceinline__
 namespace gl {
@@ -28,12 +31,21 @@ DI uint4 ld_stream(const uint4* p) {          // read once: not kept in L1
     return v;
 }
 DI void mma0(uint32_t (&c)[4], const uint32_t (&a)[4], uint32_t b0, uint32_t b1, const uint4& m) {   // sums start at m (a register quad: no moves)
+#ifdef QE_SM75_PORT
+    c[0] = m.x; c[1] = m.y; c[2] = m.z; c[3] = m.w;
+    ::qe_sm75::m16k32_s8(c, a, b0, b1);
+#else
     asm("mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%10,%11,%12,%13};"
         : "=r"(c[0]), "=r"(c[1]), "=r"(c[2]), "=r"(c[3]) : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1), "r"(m.x), "r"(m.y), "r"(m.z), "r"(m.w));
+#endif
 }
 DI void mma(uint32_t (&c)[4], const uint32_t (&a)[4], uint32_t b0, uint32_t b1) {
+#ifdef QE_SM75_PORT
+    ::qe_sm75::m16k32_s8(c, a, b0, b1);
+#else
     asm("mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
         : "+r"(c[0]), "+r"(c[1]), "+r"(c[2]), "+r"(c[3]) : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 #endif
 DI void frag(uint32_t (&a)[4], uint32_t w0, uint32_t w1) {   // row g: q; row g + 8: 16 (q - 8)
@@ -71,17 +83,41 @@ template <int NT> DI void ask_rows(const uint4* const (&xr)[NT], int ahead, void
 #pragma unroll
     for (int n = 0; n < NT; n++)
 #pragma unroll
-        for (int k = 0; k < 2; k++) asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(d), "l"(reinterpret_cast<const char*>(xr[n] + ahead * 16) + t * 16 + k * 128) : "memory");
+        for (int k = 0; k < 2; k++) {
+#ifdef QE_SM75_PORT
+            ::qe75_cp_warm(d, reinterpret_cast<const char*>(xr[n] + ahead * 16) + t * 16 + k * 128);
+#else
+            asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(d), "l"(reinterpret_cast<const char*>(xr[n] + ahead * 16) + t * 16 + k * 128) : "memory");
+#endif
+        }
 }
 // and their sums over these columns: line: those of the group, a float a row. One more trip to L2 in every group else, behind the products, and nobody would have asked for it
 template <int NT> DI void ask_sums(const float* line, void* junk) {
     const int lane = threadIdx.x & 31;
-    if (lane < NT) asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(sma(junk) + lane * 4), "l"(line + lane * 8) : "memory");
+    if (lane < NT) {
+#ifdef QE_SM75_PORT
+        ::qe75_cp_warm(sma(junk) + lane * 4, line + lane * 8);
+#else
+        asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(sma(junk) + lane * 4), "l"(line + lane * 8) : "memory");
+#endif
+    }
 }
 #ifndef GL_ON_HOST
+#ifdef QE_SM75_PORT
+DI void cp16(unsigned s, const void* g, bool ok = true) { ::qe_sm75::cp_async_sync(s, g, 16, ok ? 16 : 0); }
+#else
 DI void cp16(unsigned s, const void* g, bool ok = true) { asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(s), "l"(g), "r"(ok ? 16 : 0) : "memory"); }
+#endif
+#ifdef QE_SM75_PORT
+DI void cp_commit() { __threadfence_block(); }
+#else
 DI void cp_commit() { asm volatile("cp.async.commit_group;" ::: "memory"); }
+#endif
+#ifdef QE_SM75_PORT
+template <int N> DI void cp_wait() { __threadfence_block(); }
+#else
 template <int N> DI void cp_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N) : "memory"); }
+#endif
 DI uint4 lds4(unsigned s) { uint4 v; asm volatile("ld.shared.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(v.x), "=r"(v.y), "=r"(v.z), "=r"(v.w) : "r"(s) : "memory"); return v; }
 DI uint2 lds2(unsigned s) { uint2 v; asm volatile("ld.shared.v2.u32 {%0,%1}, [%2];" : "=r"(v.x), "=r"(v.y) : "r"(s) : "memory"); return v; }
 #endif

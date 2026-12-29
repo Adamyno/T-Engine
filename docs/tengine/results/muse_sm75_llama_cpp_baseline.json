@@ -1,0 +1,1442 @@
+{
+  "meta": {
+    "engine": "llama.cpp llama-server (standalone, non-draft)",
+    "binary": "/home/user/Code/llama.cpp/build/bin/llama-server",
+    "gguf": "/data/Models/meta-models/Muse-Glimmer-1.5-30B-GGUF/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "quantization_note": "llama.cpp Q4_K GGUF (different quant packing from QEngine native INT4 safetensors); same base model checkpoint class",
+    "model_density": "DENSE ~30B active params — never mix with Qwen4 MoE tables",
+    "protocol": "1 global warmup + per prompt r0 warmup (excluded) + r1/r2/r3 warm requests, temperature=0, ignore_eos=true, cache_prompt=false (no slot KV prefix reuse; full prompt evaluated every request), max_tokens=256, exact prompt token ID arrays",
+    "flags_base": "-ngl 99 -c 32768 -np 1 -fa on -ctk q8_0 -ctv q8_0 --fit off",
+    "started_at": "2026-12-29 02:31:51 CET"
+  },
+  "configs": {
+    "2gpu_layer": {
+      "tag": "2gpu_layer",
+      "cvd": "1,2",
+      "extra_args": [],
+      "prompts": {
+        "hu_math": {
+          "expected_prompt_tokens": 74,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 32.56724113577168,
+            "predicted_ms": 7829.954,
+            "predicted_n": 256,
+            "prompt_n": 74,
+            "prompt_per_second": 459.9816007359706,
+            "prompt_ms": 160.876,
+            "usage_prompt_tokens": 74,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 7.9921,
+            "wall_tps": 32.032,
+            "text_sha": "2c5d1c4111de70fc",
+            "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 32.592549419890965,
+              "predicted_ms": 7823.874,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 443.96448284137267,
+              "prompt_ms": 166.68,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.0,
+              "wall_tps": 32.0,
+              "text_sha": "2c5d1c4111de70fc",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            },
+            {
+              "predicted_per_second": 32.56180997693858,
+              "predicted_ms": 7831.26,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 454.03229764884895,
+              "prompt_ms": 162.984,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 7.9956,
+              "wall_tps": 32.018,
+              "text_sha": "2c5d1c4111de70fc",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            },
+            {
+              "predicted_per_second": 32.55011792716254,
+              "predicted_ms": 7834.073,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 451.7787261060947,
+              "prompt_ms": 163.797,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 7.9991,
+              "wall_tps": 32.004,
+              "text_sha": "2c5d1c4111de70fc",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 32.562,
+            "mean": 32.568,
+            "p10": 32.552,
+            "p90": 32.586,
+            "min": 32.55,
+            "max": 32.593
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 32.004,
+            "mean": 32.007,
+            "p10": 32.001,
+            "p90": 32.015,
+            "min": 32.0,
+            "max": 32.018
+          },
+          "prompt_per_second_warm_median": 451.78
+        },
+        "hu_tech": {
+          "expected_prompt_tokens": 149,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 32.49468998536592,
+            "predicted_ms": 7847.436,
+            "predicted_n": 256,
+            "prompt_n": 149,
+            "prompt_per_second": 552.4779935779068,
+            "prompt_ms": 269.694,
+            "usage_prompt_tokens": 149,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.1185,
+            "wall_tps": 31.533,
+            "text_sha": "e4ff3dadc2eda23b",
+            "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 32.47019904232013,
+              "predicted_ms": 7853.355,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 550.2500129253359,
+              "prompt_ms": 270.786,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.1353,
+              "wall_tps": 31.468,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            },
+            {
+              "predicted_per_second": 32.48387366754016,
+              "predicted_ms": 7850.049,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 558.3640308636656,
+              "prompt_ms": 266.851,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.1184,
+              "wall_tps": 31.533,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            },
+            {
+              "predicted_per_second": 32.49000327193445,
+              "predicted_ms": 7848.568,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 558.3368307452486,
+              "prompt_ms": 266.864,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.1169,
+              "wall_tps": 31.539,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 32.484,
+            "mean": 32.481,
+            "p10": 32.473,
+            "p90": 32.489,
+            "min": 32.47,
+            "max": 32.49
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 31.533,
+            "mean": 31.513,
+            "p10": 31.481,
+            "p90": 31.538,
+            "min": 31.468,
+            "max": 31.539
+          },
+          "prompt_per_second_warm_median": 558.34
+        },
+        "code_py": {
+          "expected_prompt_tokens": 130,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 32.517078160726946,
+            "predicted_ms": 7842.033,
+            "predicted_n": 256,
+            "prompt_n": 130,
+            "prompt_per_second": 550.770443116005,
+            "prompt_ms": 236.033,
+            "usage_prompt_tokens": 130,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.0794,
+            "wall_tps": 31.685,
+            "text_sha": "252a82b23f3cb82d",
+            "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 32.503644869509976,
+              "predicted_ms": 7845.274,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 548.4861781483106,
+              "prompt_ms": 237.016,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.0928,
+              "wall_tps": 31.633,
+              "text_sha": "252a82b23f3cb82d",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            },
+            {
+              "predicted_per_second": 32.48876143668106,
+              "predicted_ms": 7848.868,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 558.5704035026661,
+              "prompt_ms": 232.737,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.0828,
+              "wall_tps": 31.672,
+              "text_sha": "252a82b23f3cb82d",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            },
+            {
+              "predicted_per_second": 32.504237341607165,
+              "predicted_ms": 7845.131,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 559.3611235413583,
+              "prompt_ms": 232.408,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.0789,
+              "wall_tps": 31.687,
+              "text_sha": "252a82b23f3cb82d",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 32.504,
+            "mean": 32.499,
+            "p10": 32.492,
+            "p90": 32.504,
+            "min": 32.489,
+            "max": 32.504
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 31.672,
+            "mean": 31.664,
+            "p10": 31.641,
+            "p90": 31.684,
+            "min": 31.633,
+            "max": 31.687
+          },
+          "prompt_per_second_warm_median": 558.57
+        },
+        "hu_nothink": {
+          "expected_prompt_tokens": 68,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 32.53579799020635,
+            "predicted_ms": 7837.521,
+            "predicted_n": 256,
+            "prompt_n": 68,
+            "prompt_per_second": 462.6826065360723,
+            "prompt_ms": 146.969,
+            "usage_prompt_tokens": 68,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 7.9858,
+            "wall_tps": 32.057,
+            "text_sha": "4e1b0b29466cc54a",
+            "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 32.533245149101774,
+              "predicted_ms": 7838.136,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 460.0158299565015,
+              "prompt_ms": 147.821,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 7.9952,
+              "wall_tps": 32.019,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            },
+            {
+              "predicted_per_second": 32.53501341590847,
+              "predicted_ms": 7837.71,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 472.2615773536684,
+              "prompt_ms": 143.988,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 7.9831,
+              "wall_tps": 32.068,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            },
+            {
+              "predicted_per_second": 32.53669054136715,
+              "predicted_ms": 7837.306,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 474.27080863172876,
+              "prompt_ms": 143.378,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 7.982,
+              "wall_tps": 32.072,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 32.535,
+            "mean": 32.535,
+            "p10": 32.534,
+            "p90": 32.536,
+            "min": 32.533,
+            "max": 32.537
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 32.068,
+            "mean": 32.053,
+            "p10": 32.029,
+            "p90": 32.071,
+            "min": 32.019,
+            "max": 32.072
+          },
+          "prompt_per_second_warm_median": 472.26
+        },
+        "en_logic": {
+          "expected_prompt_tokens": 139,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 32.512919741793866,
+            "predicted_ms": 7843.036,
+            "predicted_n": 256,
+            "prompt_n": 139,
+            "prompt_per_second": 522.7037698599229,
+            "prompt_ms": 265.925,
+            "usage_prompt_tokens": 139,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.1104,
+            "wall_tps": 31.564,
+            "text_sha": "acd8310196707258",
+            "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 32.49244582489911,
+              "predicted_ms": 7847.978,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 518.6934894638053,
+              "prompt_ms": 267.981,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.1269,
+              "wall_tps": 31.5,
+              "text_sha": "acd8310196707258",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            },
+            {
+              "predicted_per_second": 32.51290315999918,
+              "predicted_ms": 7843.04,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 523.9687428142776,
+              "prompt_ms": 265.283,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.1095,
+              "wall_tps": 31.568,
+              "text_sha": "acd8310196707258",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            },
+            {
+              "predicted_per_second": 32.49774204413856,
+              "predicted_ms": 7846.699,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 522.9102400120382,
+              "prompt_ms": 265.82,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.1139,
+              "wall_tps": 31.551,
+              "text_sha": "acd8310196707258",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 32.498,
+            "mean": 32.501,
+            "p10": 32.494,
+            "p90": 32.51,
+            "min": 32.492,
+            "max": 32.513
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 31.551,
+            "mean": 31.54,
+            "p10": 31.51,
+            "p90": 31.565,
+            "min": 31.5,
+            "max": 31.568
+          },
+          "prompt_per_second_warm_median": 522.91
+        }
+      },
+      "healthy": true,
+      "load_wall_s": 4.07,
+      "vram_after_load_mib": [
+        1,
+        7678,
+        7876
+      ],
+      "global_warmup_timings": {
+        "cache_n": 0,
+        "prompt_n": 74,
+        "prompt_ms": 201.042,
+        "prompt_per_token_ms": 2.7167837837837836,
+        "prompt_per_second": 368.08229126252223,
+        "predicted_n": 64,
+        "predicted_ms": 1942.855,
+        "predicted_per_token_ms": 30.838968253968254,
+        "predicted_per_second": 32.426506352764356
+      },
+      "aggregate": {
+        "median_of_prompt_medians_predicted_per_second": 32.504,
+        "predicted_per_second_pooled": {
+          "n": 15,
+          "median": 32.504,
+          "mean": 32.517,
+          "p10": 32.486,
+          "p90": 32.557,
+          "min": 32.47,
+          "max": 32.593
+        },
+        "wall_tps_pooled": {
+          "n": 15,
+          "median": 31.672,
+          "mean": 31.755,
+          "p10": 31.513,
+          "p90": 32.048,
+          "min": 31.468,
+          "max": 32.072
+        },
+        "prompt_per_second_pooled": {
+          "n": 15,
+          "median": 522.91,
+          "mean": 510.351,
+          "p10": 452.68,
+          "p90": 558.488,
+          "min": 443.964,
+          "max": 559.361
+        },
+        "all_prompt_n_exact": true,
+        "all_warm_text_deterministic": true
+      },
+      "vram_after_stop_mib": [
+        1,
+        1,
+        1
+      ],
+      "port_free_after_stop": true
+    },
+    "2gpu_tensor": {
+      "tag": "2gpu_tensor",
+      "cvd": "1,2",
+      "extra_args": [
+        "--split-mode",
+        "tensor"
+      ],
+      "prompts": {
+        "hu_math": {
+          "expected_prompt_tokens": 74,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 49.13415976347778,
+            "predicted_ms": 5189.872,
+            "predicted_n": 256,
+            "prompt_n": 74,
+            "prompt_per_second": 517.1642625517164,
+            "prompt_ms": 143.088,
+            "usage_prompt_tokens": 74,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 5.3342,
+            "wall_tps": 47.993,
+            "text_sha": "de8a872dcac9eacf",
+            "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 49.03791457710664,
+              "predicted_ms": 5200.058,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 512.9022643941863,
+              "prompt_ms": 144.277,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3638,
+              "wall_tps": 47.727,
+              "text_sha": "de8a872dcac9eacf",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            },
+            {
+              "predicted_per_second": 49.03684898054314,
+              "predicted_ms": 5200.171,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 512.8489451944668,
+              "prompt_ms": 144.292,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3457,
+              "wall_tps": 47.889,
+              "text_sha": "de8a872dcac9eacf",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            },
+            {
+              "predicted_per_second": 49.027543481663116,
+              "predicted_ms": 5201.158,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 510.97914652672284,
+              "prompt_ms": 144.82,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3473,
+              "wall_tps": 47.874,
+              "text_sha": "de8a872dcac9eacf",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 49.037,
+            "mean": 49.034,
+            "p10": 49.029,
+            "p90": 49.038,
+            "min": 49.028,
+            "max": 49.038
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 47.874,
+            "mean": 47.83,
+            "p10": 47.756,
+            "p90": 47.886,
+            "min": 47.727,
+            "max": 47.889
+          },
+          "prompt_per_second_warm_median": 512.85
+        },
+        "hu_tech": {
+          "expected_prompt_tokens": 149,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 48.93140526966289,
+            "predicted_ms": 5211.377,
+            "predicted_n": 256,
+            "prompt_n": 149,
+            "prompt_per_second": 726.5776243349865,
+            "prompt_ms": 205.071,
+            "usage_prompt_tokens": 149,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 5.418,
+            "wall_tps": 47.25,
+            "text_sha": "e4ff3dadc2eda23b",
+            "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 48.96383876495917,
+              "predicted_ms": 5207.925,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 738.7391854037036,
+              "prompt_ms": 201.695,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4321,
+              "wall_tps": 47.127,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            },
+            {
+              "predicted_per_second": 48.92498380199311,
+              "predicted_ms": 5212.061,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 739.7918652685098,
+              "prompt_ms": 201.408,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4146,
+              "wall_tps": 47.279,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            },
+            {
+              "predicted_per_second": 48.92282491518605,
+              "predicted_ms": 5212.291,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 738.8380903266756,
+              "prompt_ms": 201.668,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4153,
+              "wall_tps": 47.274,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 48.925,
+            "mean": 48.937,
+            "p10": 48.923,
+            "p90": 48.956,
+            "min": 48.923,
+            "max": 48.964
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 47.274,
+            "mean": 47.227,
+            "p10": 47.156,
+            "p90": 47.278,
+            "min": 47.127,
+            "max": 47.279
+          },
+          "prompt_per_second_warm_median": 738.84
+        },
+        "code_py": {
+          "expected_prompt_tokens": 130,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 49.05354550370393,
+            "predicted_ms": 5198.401,
+            "predicted_n": 256,
+            "prompt_n": 130,
+            "prompt_per_second": 704.6261416298545,
+            "prompt_ms": 184.495,
+            "usage_prompt_tokens": 130,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 5.3843,
+            "wall_tps": 47.545,
+            "text_sha": "6c118824e826ba98",
+            "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 48.966471408861395,
+              "predicted_ms": 5207.645,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 703.508885858389,
+              "prompt_ms": 184.788,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4143,
+              "wall_tps": 47.283,
+              "text_sha": "6c118824e826ba98",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            },
+            {
+              "predicted_per_second": 48.939519007053626,
+              "predicted_ms": 5210.513,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 709.9480099611168,
+              "prompt_ms": 183.112,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.395,
+              "wall_tps": 47.451,
+              "text_sha": "6c118824e826ba98",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            },
+            {
+              "predicted_per_second": 48.915232778960686,
+              "predicted_ms": 5213.1,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 706.805998064439,
+              "prompt_ms": 183.926,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3983,
+              "wall_tps": 47.422,
+              "text_sha": "6c118824e826ba98",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 48.94,
+            "mean": 48.94,
+            "p10": 48.92,
+            "p90": 48.961,
+            "min": 48.915,
+            "max": 48.966
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 47.422,
+            "mean": 47.385,
+            "p10": 47.311,
+            "p90": 47.445,
+            "min": 47.283,
+            "max": 47.451
+          },
+          "prompt_per_second_warm_median": 706.81
+        },
+        "hu_nothink": {
+          "expected_prompt_tokens": 68,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 48.908496614189445,
+            "predicted_ms": 5213.818,
+            "predicted_n": 256,
+            "prompt_n": 68,
+            "prompt_per_second": 502.5348448793178,
+            "prompt_ms": 135.314,
+            "usage_prompt_tokens": 68,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 5.351,
+            "wall_tps": 47.841,
+            "text_sha": "4e1b0b29466cc54a",
+            "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 48.936194303174496,
+              "predicted_ms": 5210.867,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 510.6025109629363,
+              "prompt_ms": 133.176,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3631,
+              "wall_tps": 47.734,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            },
+            {
+              "predicted_per_second": 48.974201734915894,
+              "predicted_ms": 5206.823,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 505.05050505050514,
+              "prompt_ms": 134.64,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3428,
+              "wall_tps": 47.915,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            },
+            {
+              "predicted_per_second": 48.91440707682133,
+              "predicted_ms": 5213.188,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 508.34660267480024,
+              "prompt_ms": 133.767,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.3483,
+              "wall_tps": 47.866,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 48.936,
+            "mean": 48.942,
+            "p10": 48.919,
+            "p90": 48.967,
+            "min": 48.914,
+            "max": 48.974
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 47.866,
+            "mean": 47.838,
+            "p10": 47.76,
+            "p90": 47.905,
+            "min": 47.734,
+            "max": 47.915
+          },
+          "prompt_per_second_warm_median": 508.35
+        },
+        "en_logic": {
+          "expected_prompt_tokens": 139,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 48.87615510646568,
+            "predicted_ms": 5217.268,
+            "predicted_n": 256,
+            "prompt_n": 139,
+            "prompt_per_second": 686.1723921746728,
+            "prompt_ms": 202.573,
+            "usage_prompt_tokens": 139,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 5.4215,
+            "wall_tps": 47.219,
+            "text_sha": "17c0f284b605b896",
+            "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 48.875836591402994,
+              "predicted_ms": 5217.302,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 694.9131358580178,
+              "prompt_ms": 200.025,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4399,
+              "wall_tps": 47.06,
+              "text_sha": "17c0f284b605b896",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            },
+            {
+              "predicted_per_second": 48.893220466050174,
+              "predicted_ms": 5215.447,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 698.7031265708254,
+              "prompt_ms": 198.94,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4158,
+              "wall_tps": 47.269,
+              "text_sha": "17c0f284b605b896",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            },
+            {
+              "predicted_per_second": 48.93193107851157,
+              "predicted_ms": 5211.321,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 697.9488338229017,
+              "prompt_ms": 199.155,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 5.4117,
+              "wall_tps": 47.304,
+              "text_sha": "17c0f284b605b896",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 48.893,
+            "mean": 48.9,
+            "p10": 48.879,
+            "p90": 48.924,
+            "min": 48.876,
+            "max": 48.932
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 47.269,
+            "mean": 47.211,
+            "p10": 47.102,
+            "p90": 47.297,
+            "min": 47.06,
+            "max": 47.304
+          },
+          "prompt_per_second_warm_median": 697.95
+        }
+      },
+      "healthy": true,
+      "load_wall_s": 6.05,
+      "vram_after_load_mib": [
+        1,
+        7778,
+        7778
+      ],
+      "global_warmup_timings": {
+        "cache_n": 0,
+        "prompt_n": 74,
+        "prompt_ms": 190.314,
+        "prompt_per_token_ms": 2.5718108108108106,
+        "prompt_per_second": 388.8310896728565,
+        "predicted_n": 64,
+        "predicted_ms": 1298.35,
+        "predicted_per_token_ms": 20.608730158730157,
+        "predicted_per_second": 48.52312550544923
+      },
+      "aggregate": {
+        "median_of_prompt_medians_predicted_per_second": 48.936,
+        "predicted_per_second_pooled": {
+          "n": 15,
+          "median": 48.936,
+          "mean": 48.951,
+          "p10": 48.902,
+          "p90": 49.033,
+          "min": 48.876,
+          "max": 49.038
+        },
+        "wall_tps_pooled": {
+          "n": 15,
+          "median": 47.422,
+          "mean": 47.498,
+          "p10": 47.184,
+          "p90": 47.883,
+          "min": 47.06,
+          "max": 47.915
+        },
+        "prompt_per_second_pooled": {
+          "n": 15,
+          "median": 697.949,
+          "mean": 632.662,
+          "p10": 509.249,
+          "p90": 738.799,
+          "min": 505.051,
+          "max": 739.792
+        },
+        "all_prompt_n_exact": true,
+        "all_warm_text_deterministic": true
+      },
+      "vram_after_stop_mib": [
+        1,
+        1,
+        1
+      ],
+      "port_free_after_stop": true
+    },
+    "1gpu": {
+      "tag": "1gpu",
+      "cvd": "1",
+      "extra_args": [],
+      "prompts": {
+        "hu_math": {
+          "expected_prompt_tokens": 74,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 31.280502323159975,
+            "predicted_ms": 8152.043,
+            "predicted_n": 256,
+            "prompt_n": 74,
+            "prompt_per_second": 397.2237282130837,
+            "prompt_ms": 186.293,
+            "usage_prompt_tokens": 74,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.3396,
+            "wall_tps": 30.697,
+            "text_sha": "2c5d1c4111de70fc",
+            "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 31.28602109904725,
+              "predicted_ms": 8150.605,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 405.3794954668712,
+              "prompt_ms": 182.545,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.3423,
+              "wall_tps": 30.687,
+              "text_sha": "2c5d1c4111de70fc",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            },
+            {
+              "predicted_per_second": 31.257205245473866,
+              "predicted_ms": 8158.119,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 403.6657211433559,
+              "prompt_ms": 183.32,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.3427,
+              "wall_tps": 30.685,
+              "text_sha": "2c5d1c4111de70fc",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            },
+            {
+              "predicted_per_second": 31.27042924734284,
+              "predicted_ms": 8154.669,
+              "predicted_n": 256,
+              "prompt_n": 74,
+              "prompt_per_second": 404.52411018362113,
+              "prompt_ms": 182.931,
+              "usage_prompt_tokens": 74,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.3388,
+              "wall_tps": 30.7,
+              "text_sha": "2c5d1c4111de70fc",
+              "text_preview": " to=self<|message|>We need to answer in Hungarian presumably. User Hungarian. Problem: A cyclist travels 120 km in three days. First day he did 35% of the road, second day 12 km more than first. How many km did he do on third day? Please derive every step.\n\nWe need to solve.\n\nTotal 120 km.\n\nFirst da"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 31.27,
+            "mean": 31.271,
+            "p10": 31.26,
+            "p90": 31.283,
+            "min": 31.257,
+            "max": 31.286
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 30.687,
+            "mean": 30.691,
+            "p10": 30.685,
+            "p90": 30.697,
+            "min": 30.685,
+            "max": 30.7
+          },
+          "prompt_per_second_warm_median": 404.52
+        },
+        "hu_tech": {
+          "expected_prompt_tokens": 149,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 31.24161147417403,
+            "predicted_ms": 8162.191,
+            "predicted_n": 256,
+            "prompt_n": 149,
+            "prompt_per_second": 521.0628282870672,
+            "prompt_ms": 285.954,
+            "usage_prompt_tokens": 149,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.4494,
+            "wall_tps": 30.298,
+            "text_sha": "e4ff3dadc2eda23b",
+            "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 31.201263320798176,
+              "predicted_ms": 8172.746,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 522.5833152124354,
+              "prompt_ms": 285.122,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4681,
+              "wall_tps": 30.231,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            },
+            {
+              "predicted_per_second": 31.228163247611413,
+              "predicted_ms": 8165.706,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 523.9357774292687,
+              "prompt_ms": 284.386,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4515,
+              "wall_tps": 30.291,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            },
+            {
+              "predicted_per_second": 31.26900665110165,
+              "predicted_ms": 8155.04,
+              "predicted_n": 256,
+              "prompt_n": 149,
+              "prompt_per_second": 523.8565687746327,
+              "prompt_ms": 284.429,
+              "usage_prompt_tokens": 149,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4408,
+              "wall_tps": 30.329,
+              "text_sha": "e4ff3dadc2eda23b",
+              "text_preview": " to=self<|message|>We need to explain in Hungarian, technical detail, difference between GPU-GPU NVLink P2P memory access and PCIe via host pinned memory data movement. Why SM-based P2P copy kernel can be 10x faster than cudaMemcpyPeer DMA copy in three Turing GPU server where only two cards have NV"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 31.228,
+            "mean": 31.233,
+            "p10": 31.207,
+            "p90": 31.261,
+            "min": 31.201,
+            "max": 31.269
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 30.291,
+            "mean": 30.284,
+            "p10": 30.243,
+            "p90": 30.321,
+            "min": 30.231,
+            "max": 30.329
+          },
+          "prompt_per_second_warm_median": 523.86
+        },
+        "code_py": {
+          "expected_prompt_tokens": 130,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 31.270981448950124,
+            "predicted_ms": 8154.525,
+            "predicted_n": 256,
+            "prompt_n": 130,
+            "prompt_per_second": 519.9084961046856,
+            "prompt_ms": 250.044,
+            "usage_prompt_tokens": 130,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.4059,
+            "wall_tps": 30.455,
+            "text_sha": "252a82b23f3cb82d",
+            "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 31.247629622213708,
+              "predicted_ms": 8160.619,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 519.0698268702484,
+              "prompt_ms": 250.448,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4217,
+              "wall_tps": 30.398,
+              "text_sha": "252a82b23f3cb82d",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            },
+            {
+              "predicted_per_second": 31.255860473838844,
+              "predicted_ms": 8158.47,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 517.6457471419982,
+              "prompt_ms": 251.137,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4108,
+              "wall_tps": 30.437,
+              "text_sha": "252a82b23f3cb82d",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            },
+            {
+              "predicted_per_second": 31.2625088347237,
+              "predicted_ms": 8156.735,
+              "predicted_n": 256,
+              "prompt_n": 130,
+              "prompt_per_second": 517.9571768943288,
+              "prompt_ms": 250.986,
+              "usage_prompt_tokens": 130,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4089,
+              "wall_tps": 30.444,
+              "text_sha": "252a82b23f3cb82d",
+              "text_preview": " to=self<|message|>We need to produce two clean Python functions with type hints and docstrings, and pytest unit tests covering edge cases.\n\nProbably provide code block? Probably provide functions and tests.\n\nUser wants reply in English. Provide code.\n\nNeed ensure functions correct.\n\nis_balanced: st"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 31.256,
+            "mean": 31.255,
+            "p10": 31.249,
+            "p90": 31.261,
+            "min": 31.248,
+            "max": 31.263
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 30.437,
+            "mean": 30.426,
+            "p10": 30.406,
+            "p90": 30.443,
+            "min": 30.398,
+            "max": 30.444
+          },
+          "prompt_per_second_warm_median": 517.96
+        },
+        "hu_nothink": {
+          "expected_prompt_tokens": 68,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 31.299196506665993,
+            "predicted_ms": 8147.174,
+            "predicted_n": 256,
+            "prompt_n": 68,
+            "prompt_per_second": 415.5437818150708,
+            "prompt_ms": 163.641,
+            "usage_prompt_tokens": 68,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.3121,
+            "wall_tps": 30.799,
+            "text_sha": "4e1b0b29466cc54a",
+            "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 31.294168497375523,
+              "predicted_ms": 8148.483,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 410.2588854231398,
+              "prompt_ms": 165.749,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.3218,
+              "wall_tps": 30.763,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            },
+            {
+              "predicted_per_second": 31.359404353324813,
+              "predicted_ms": 8131.532,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 416.13120372070256,
+              "prompt_ms": 163.41,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.2962,
+              "wall_tps": 30.858,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            },
+            {
+              "predicted_per_second": 31.345018428412402,
+              "predicted_ms": 8135.264,
+              "predicted_n": 256,
+              "prompt_n": 68,
+              "prompt_per_second": 413.27336817795066,
+              "prompt_ms": 164.54,
+              "usage_prompt_tokens": 68,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.301,
+              "wall_tps": 30.839,
+              "text_sha": "4e1b0b29466cc54a",
+              "text_preview": " to=self<|message|>We need to respond in Hungarian, max four sentences, short, no long analysis. Practical difference between RAM and SSD for average computer user, and why worth installing OS on SSD.\n\nWe must be concise. Probably 3-4 sentences.\n\nSentence 1: RAM is short-term memory, volatile, holds"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 31.345,
+            "mean": 31.333,
+            "p10": 31.304,
+            "p90": 31.357,
+            "min": 31.294,
+            "max": 31.359
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 30.839,
+            "mean": 30.82,
+            "p10": 30.778,
+            "p90": 30.854,
+            "min": 30.763,
+            "max": 30.858
+          },
+          "prompt_per_second_warm_median": 413.27
+        },
+        "en_logic": {
+          "expected_prompt_tokens": 139,
+          "prompt_n_matches_exactly_all_runs": true,
+          "r0_warmup": {
+            "predicted_per_second": 31.293542510007185,
+            "predicted_ms": 8148.646,
+            "predicted_n": 256,
+            "prompt_n": 139,
+            "prompt_per_second": 491.36053844631095,
+            "prompt_ms": 282.888,
+            "usage_prompt_tokens": 139,
+            "usage_completion_tokens": 256,
+            "http_wall_s": 8.4326,
+            "wall_tps": 30.358,
+            "text_sha": "acd8310196707258",
+            "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+          },
+          "warm_runs": [
+            {
+              "predicted_per_second": 31.286996106057273,
+              "predicted_ms": 8150.351,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 492.70512838690473,
+              "prompt_ms": 282.116,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4435,
+              "wall_tps": 30.319,
+              "text_sha": "acd8310196707258",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            },
+            {
+              "predicted_per_second": 31.291572541411945,
+              "predicted_ms": 8149.159,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 491.39701697264087,
+              "prompt_ms": 282.867,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4335,
+              "wall_tps": 30.355,
+              "text_sha": "acd8310196707258",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            },
+            {
+              "predicted_per_second": 31.311917782516996,
+              "predicted_ms": 8143.864,
+              "predicted_n": 256,
+              "prompt_n": 139,
+              "prompt_per_second": 493.54135450471887,
+              "prompt_ms": 281.638,
+              "usage_prompt_tokens": 139,
+              "usage_completion_tokens": 256,
+              "http_wall_s": 8.4272,
+              "wall_tps": 30.378,
+              "text_sha": "acd8310196707258",
+              "text_preview": " to=self<|message|>We need to solve and explain two classic logic puzzles in English, showing exact algebra step by step.\n\n1) A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?\n\n2) Three friends pay $30 for a hotel room ($10 each). The clerk re"
+            }
+          ],
+          "greedy_text_deterministic_warm": true,
+          "predicted_per_second_warm": {
+            "n": 3,
+            "median": 31.292,
+            "mean": 31.297,
+            "p10": 31.288,
+            "p90": 31.308,
+            "min": 31.287,
+            "max": 31.312
+          },
+          "wall_tps_warm": {
+            "n": 3,
+            "median": 30.355,
+            "mean": 30.351,
+            "p10": 30.326,
+            "p90": 30.373,
+            "min": 30.319,
+            "max": 30.378
+          },
+          "prompt_per_second_warm_median": 492.71
+        }
+      },
+      "healthy": true,
+      "load_wall_s": 4.04,
+      "vram_after_load_mib": [
+        1,
+        14886,
+        1
+      ],
+      "global_warmup_timings": {
+        "cache_n": 0,
+        "prompt_n": 74,
+        "prompt_ms": 198.932,
+        "prompt_per_token_ms": 2.6882702702702703,
+        "prompt_per_second": 371.98640741559933,
+        "predicted_n": 64,
+        "predicted_ms": 2012.807,
+        "predicted_per_token_ms": 31.94931746031746,
+        "predicted_per_second": 31.29957318312188
+      },
+      "aggregate": {
+        "median_of_prompt_medians_predicted_per_second": 31.27,
+        "predicted_per_second_pooled": {
+          "n": 15,
+          "median": 31.27,
+          "mean": 31.278,
+          "p10": 31.236,
+          "p90": 31.332,
+          "min": 31.201,
+          "max": 31.359
+        },
+        "wall_tps_pooled": {
+          "n": 15,
+          "median": 30.437,
+          "mean": 30.514,
+          "p10": 30.302,
+          "p90": 30.809,
+          "min": 30.231,
+          "max": 30.858
+        },
+        "prompt_per_second_pooled": {
+          "n": 15,
+          "median": 492.705,
+          "mean": 470.395,
+          "p10": 404.866,
+          "p90": 523.347,
+          "min": 403.666,
+          "max": 523.936
+        },
+        "all_prompt_n_exact": true,
+        "all_warm_text_deterministic": true
+      },
+      "vram_after_stop_mib": [
+        1,
+        1,
+        1
+      ],
+      "port_free_after_stop": true
+    }
+  },
+  "final_gpu_mem_mib": [
+    1,
+    1,
+    1
+  ],
+  "final_llama_swap_running": "{\"running\":[]}"
+}

@@ -1,0 +1,449 @@
+{
+  "runs": {
+    "hu_math_1gpu_d0": {
+      "rc": 0,
+      "wall_s": 15.61,
+      "n_toks": 96,
+      "tps": 37.8,
+      "per_step": 1.0,
+      "summary": "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 37.8 tok/s; drafting 0.00 ms, verifying 26.49 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 3168 310 66466 97013 26 5018 37939 310 66466 26 41772 3690 15382 21643 58555 1574 20332 38 352 169898 36816 220 5060 4116 310 2729 4675 26 8280 3364 622 50139 220 2080 17 323 290 12100 24 2432 3364 220 738 4116 1211 1648 1660 26 2403 2233 4116 3129 622 7297 436 7468 3364 43 10180 30506 2725 3690 1574 2991 1657 328 8104 1574 8914 220 5060 4116 1574 8136 3364 38 220 2080 17 323 220 5060 319 220 28 26 2080 492 220 5060 ",
+        "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 37.8 tok/s; drafting 0.00 ms, verifying 26.49 ms per step",
+        "RC=0"
+      ]
+    },
+    "hu_math_1gpu_d15": {
+      "rc": 0,
+      "wall_s": 13.6,
+      "n_toks": 103,
+      "tps": 127.4,
+      "per_step": 6.0,
+      "summary": "102 tokens in 17 steps, 6.00 per step of 16.0 rows; 127.4 tok/s; drafting 4.63 ms, verifying 42.47 ms",
+      "tail": [
+        "102 tokens in 17 steps, 6.00 per step of 16.0 rows; 127.4 tok/s; drafting 4.63 ms, verifying 42.47 ms per step",
+        "accepted at place 1 .. 15, given all before were: 1.00 0.88 0.79 0.90 0.88 1.00 - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "hu_math_2gpu_d0": {
+      "rc": 0,
+      "wall_s": 13.6,
+      "n_toks": 96,
+      "tps": 65.9,
+      "per_step": 1.0,
+      "summary": "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 65.9 tok/s; drafting 0.00 ms, verifying 15.17 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 3168 310 66466 97013 26 5018 37939 310 66466 26 41772 3690 15382 21643 58555 1574 20332 38 352 169898 36816 220 5060 4116 310 2729 4675 26 8280 3364 622 50139 220 2080 17 323 290 12100 24 2432 3364 220 738 4116 1211 1648 1660 26 2403 2233 4116 3129 622 7297 436 7468 3364 43 10180 30506 2725 3690 1574 2991 1657 328 8104 1574 8914 220 5060 4116 1574 8136 3364 38 220 2080 17 323 220 5060 319 220 28 26 2080 492 220 5060 ",
+        "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 65.9 tok/s; drafting 0.00 ms, verifying 15.17 ms per step",
+        "RC=0"
+      ]
+    },
+    "hu_math_2gpu_d15": {
+      "rc": 0,
+      "wall_s": 12.6,
+      "n_toks": 103,
+      "tps": 298.4,
+      "per_step": 6.0,
+      "summary": "102 tokens in 17 steps, 6.00 per step of 16.0 rows; 298.4 tok/s; drafting 2.58 ms, verifying 17.52 ms",
+      "tail": [
+        "102 tokens in 17 steps, 6.00 per step of 16.0 rows; 298.4 tok/s; drafting 2.58 ms, verifying 17.52 ms per step",
+        "accepted at place 1 .. 15, given all before were: 1.00 0.88 0.79 0.90 0.88 1.00 - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "code_py_1gpu_d0": {
+      "rc": 0,
+      "wall_s": 15.61,
+      "n_toks": 96,
+      "tps": 37.7,
+      "per_step": 1.0,
+      "summary": "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 37.7 tok/s; drafting 0.00 ms, verifying 26.52 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 12017 310 66466 43 5018 16082 66466 26 97147 12017 310 66466 26 41772 13940 1023 373 143509 6013 1310 38 800 21 2572 4479 24 24122 84139 29143 12106 4741 76744 341 129719 24 341 5290 220 30 64929 1600 7140 1574 180574 1657 328 4706 2963 26 23937 446 5091 10412 1574 19609 7140 38 8728 1768 2572 6451 26 9635 1738 58096 11296 43 97147 19399 43 2931 5976 486 26226 43 13519 10853 38 19399 1453 11296 26 2931 17037 677 7440 43 24302 18130 26 ",
+        "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 37.7 tok/s; drafting 0.00 ms, verifying 26.52 ms per step",
+        "RC=0"
+      ]
+    },
+    "code_py_1gpu_d15": {
+      "rc": 0,
+      "wall_s": 13.59,
+      "n_toks": 97,
+      "tps": 106.5,
+      "per_step": 5.05,
+      "summary": "96 tokens in 19 steps, 5.05 per step of 16.0 rows; 106.5 tok/s; drafting 4.65 ms, verifying 42.80 ms",
+      "tail": [
+        "96 tokens in 19 steps, 5.05 per step of 16.0 rows; 106.5 tok/s; drafting 4.65 ms, verifying 42.80 ms per step",
+        "accepted at place 1 .. 15, given all before were: 1.00 0.95 0.76 1.00 0.78 - - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "code_py_2gpu_d0": {
+      "rc": 0,
+      "wall_s": 13.63,
+      "n_toks": 96,
+      "tps": 65.8,
+      "per_step": 1.0,
+      "summary": "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 65.8 tok/s; drafting 0.00 ms, verifying 15.20 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 12017 310 66466 43 5018 16082 66466 26 97147 12017 310 66466 26 41772 13940 1023 373 143509 6013 1310 38 800 21 2572 4479 24 24122 84139 29143 12106 4741 76744 341 129719 24 341 5290 220 30 64929 1600 7140 1574 180574 1657 328 4706 2963 26 23937 446 5091 10412 1574 19609 7140 38 8728 1768 2572 6451 26 9635 1738 58096 11296 43 97147 19399 43 2931 5976 486 26226 43 13519 10853 38 19399 1453 11296 26 2931 17037 677 7440 43 24302 18130 26 ",
+        "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 65.8 tok/s; drafting 0.00 ms, verifying 15.20 ms per step",
+        "RC=0"
+      ]
+    },
+    "code_py_2gpu_d15": {
+      "rc": 0,
+      "wall_s": 12.63,
+      "n_toks": 97,
+      "tps": 250.6,
+      "per_step": 5.05,
+      "summary": "96 tokens in 19 steps, 5.05 per step of 16.0 rows; 250.6 tok/s; drafting 2.58 ms, verifying 17.58 ms",
+      "tail": [
+        "96 tokens in 19 steps, 5.05 per step of 16.0 rows; 250.6 tok/s; drafting 2.58 ms, verifying 17.58 ms per step",
+        "accepted at place 1 .. 15, given all before were: 1.00 0.95 0.76 1.00 0.78 - - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "hu_lit_1gpu_d0": {
+      "rc": 0,
+      "wall_s": 15.6,
+      "n_toks": 96,
+      "tps": 37.7,
+      "per_step": 1.0,
+      "summary": "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 37.7 tok/s; drafting 0.00 ms, verifying 26.54 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 12017 310 66466 97013 26 5018 37939 38 10465 262 40232 24 63341 2804 66466 4243 17206 24429 330 16017 220 5060 25 4618 6631 21 1509 262 17256 323 315 5051 8847 4942 3055 13587 24 1901 19467 11589 90153 341 8847 4942 23612 11391 1574 2991 1657 328 10021 24429 220 5060 25 4618 6631 26 97147 3235 6631 43 24302 22034 26 23937 446 33301 328 446 4077 3401 26 29017 13658 5370 12571 6631 1574 2991 1657 328 5210 310 66466 26 155414 2804 1574 2991 ",
+        "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 37.7 tok/s; drafting 0.00 ms, verifying 26.54 ms per step",
+        "RC=0"
+      ]
+    },
+    "hu_lit_1gpu_d15": {
+      "rc": 0,
+      "wall_s": 13.63,
+      "n_toks": 99,
+      "tps": 102.5,
+      "per_step": 4.9,
+      "summary": "98 tokens in 20 steps, 4.90 per step of 16.0 rows; 102.5 tok/s; drafting 4.69 ms, verifying 43.12 ms",
+      "tail": [
+        "98 tokens in 20 steps, 4.90 per step of 16.0 rows; 102.5 tok/s; drafting 4.69 ms, verifying 43.12 ms per step",
+        "accepted at place 1 .. 15, given all before were: 0.95 0.89 0.82 0.93 0.80 0.71 - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "hu_lit_2gpu_d0": {
+      "rc": 0,
+      "wall_s": 13.6,
+      "n_toks": 96,
+      "tps": 65.8,
+      "per_step": 1.0,
+      "summary": "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 65.8 tok/s; drafting 0.00 ms, verifying 15.21 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 12017 310 66466 97013 26 5018 37939 38 10465 262 40232 24 63341 2804 66466 4243 17206 24429 330 16017 220 5060 25 4618 6631 21 1509 262 17256 323 315 5051 8847 4942 3055 13587 24 1901 19467 11589 90153 341 8847 4942 23612 11391 1574 2991 1657 328 10021 24429 220 5060 25 4618 6631 26 97147 3235 6631 43 24302 22034 26 23937 446 33301 328 446 4077 3401 26 29017 13658 5370 12571 6631 1574 2991 1657 328 5210 310 66466 26 155414 2804 1574 2991 ",
+        "95 tokens in 95 steps, 1.00 per step of 1.0 rows; 65.8 tok/s; drafting 0.00 ms, verifying 15.21 ms per step",
+        "RC=0"
+      ]
+    },
+    "hu_lit_2gpu_d15": {
+      "rc": 0,
+      "wall_s": 12.59,
+      "n_toks": 99,
+      "tps": 243.0,
+      "per_step": 4.9,
+      "summary": "98 tokens in 20 steps, 4.90 per step of 16.0 rows; 243.0 tok/s; drafting 2.59 ms, verifying 17.57 ms",
+      "tail": [
+        "98 tokens in 20 steps, 4.90 per step of 16.0 rows; 243.0 tok/s; drafting 2.59 ms, verifying 17.57 ms per step",
+        "accepted at place 1 .. 15, given all before were: 0.95 0.89 0.82 0.93 0.80 0.71 - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "long_win_1gpu_d0": {
+      "rc": 0,
+      "wall_s": 16.61,
+      "n_toks": 64,
+      "tps": 36.6,
+      "per_step": 1.0,
+      "summary": "63 tokens in 63 steps, 1.00 per step of 1.0 rows; 36.6 tok/s; drafting 0.00 ms, verifying 27.35 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 67818 3081 339 30058 310 5305 3762 26 589 2032 87882 220 33 15350 32263 2233 4332 26 42920 1259 1657 328 1750 3569 5305 7291 339 30058 1574 2152 66466 38 392 55 2208 24831 24 105868 8825 58548 262 96096 40153 5865 7960 532 26580 1879 52645 5641 27846 102 1168 283 99606 19731 5026 38 ",
+        "63 tokens in 63 steps, 1.00 per step of 1.0 rows; 36.6 tok/s; drafting 0.00 ms, verifying 27.35 ms per step",
+        "RC=0"
+      ]
+    },
+    "long_win_1gpu_d15": {
+      "rc": 0,
+      "wall_s": 15.64,
+      "n_toks": 70,
+      "tps": 100.7,
+      "per_step": 4.93,
+      "summary": "69 tokens in 14 steps, 4.93 per step of 16.0 rows; 100.7 tok/s; drafting 5.03 ms, verifying 43.93 ms",
+      "tail": [
+        "69 tokens in 14 steps, 4.93 per step of 16.0 rows; 100.7 tok/s; drafting 5.03 ms, verifying 43.93 ms per step",
+        "accepted at place 1 .. 15, given all before were: 1.00 0.86 0.83 1.00 0.83 - - - - - - - - - -",
+        "RC=0"
+      ]
+    },
+    "long_win_2gpu_d0": {
+      "rc": 0,
+      "wall_s": 13.63,
+      "n_toks": 64,
+      "tps": 62.8,
+      "per_step": 1.0,
+      "summary": "63 tokens in 63 steps, 1.00 per step of 1.0 rows; 62.8 tok/s; drafting 0.00 ms, verifying 15.92 ms",
+      "tail": [
+        "328 19669 200023 2991 1657 328 12017 26 589 1941 37939 310 66466 38 10180 67818 3081 339 30058 323 2182 17876 6456 310 5305 3762 4568 18779 1750 220 2127 74881 24 59558 220 33 15350 32263 47485 3186 1574 2991 1657 328 67818 310 5305 3762 26 42920 1259 1789 15350 33251 23247 328 1085 1585 1574 2991 2036 3725 310 66466 ",
+        "63 tokens in 63 steps, 1.00 per step of 1.0 rows; 62.8 tok/s; drafting 0.00 ms, verifying 15.92 ms per step",
+        "RC=0"
+      ]
+    },
+    "long_win_2gpu_d15": {
+      "rc": 0,
+      "wall_s": 13.6,
+      "n_toks": 72,
+      "tps": 237.9,
+      "per_step": 5.07,
+      "summary": "71 tokens in 14 steps, 5.07 per step of 16.0 rows; 237.9 tok/s; drafting 2.81 ms, verifying 18.52 ms",
+      "tail": [
+        "71 tokens in 14 steps, 5.07 per step of 16.0 rows; 237.9 tok/s; drafting 2.81 ms, verifying 18.52 ms per step",
+        "accepted at place 1 .. 15, given all before were: 1.00 0.79 0.82 1.00 0.75 - - - - - - - - - -",
+        "RC=0"
+      ]
+    }
+  },
+  "comparisons": {
+    "hu_math": {
+      "1gpu_d0": {
+        "len_ref": 96,
+        "len": 96,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "1gpu_d15": {
+        "len_ref": 96,
+        "len": 103,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": false,
+        "first_diff": -1
+      },
+      "2gpu_d0": {
+        "len_ref": 96,
+        "len": 96,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "2gpu_d15": {
+        "len_ref": 96,
+        "len": 103,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": false,
+        "first_diff": -1
+      },
+      "2gpu_d0_vs_2gpu_d15_overlap": "96/96"
+    },
+    "code_py": {
+      "1gpu_d0": {
+        "len_ref": 96,
+        "len": 96,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "1gpu_d15": {
+        "len_ref": 96,
+        "len": 97,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": false,
+        "first_diff": -1
+      },
+      "2gpu_d0": {
+        "len_ref": 96,
+        "len": 96,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "2gpu_d15": {
+        "len_ref": 96,
+        "len": 97,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": false,
+        "first_diff": -1
+      },
+      "2gpu_d0_vs_2gpu_d15_overlap": "96/96"
+    },
+    "hu_lit": {
+      "1gpu_d0": {
+        "len_ref": 96,
+        "len": 96,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "1gpu_d15": {
+        "len_ref": 96,
+        "len": 99,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": false,
+        "first_diff": -1
+      },
+      "2gpu_d0": {
+        "len_ref": 96,
+        "len": 96,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "2gpu_d15": {
+        "len_ref": 96,
+        "len": 99,
+        "overlap_match": 96,
+        "overlap_len": 96,
+        "prefix_exact": true,
+        "full_exact": false,
+        "first_diff": -1
+      },
+      "2gpu_d0_vs_2gpu_d15_overlap": "96/96"
+    },
+    "long_win": {
+      "1gpu_d0": {
+        "len_ref": 64,
+        "len": 64,
+        "overlap_match": 64,
+        "overlap_len": 64,
+        "prefix_exact": true,
+        "full_exact": true,
+        "first_diff": -1
+      },
+      "1gpu_d15": {
+        "len_ref": 64,
+        "len": 70,
+        "overlap_match": 19,
+        "overlap_len": 64,
+        "prefix_exact": false,
+        "full_exact": false,
+        "first_diff": 19
+      },
+      "2gpu_d0": {
+        "len_ref": 64,
+        "len": 64,
+        "overlap_match": 7,
+        "overlap_len": 64,
+        "prefix_exact": false,
+        "full_exact": false,
+        "first_diff": 6
+      },
+      "2gpu_d15": {
+        "len_ref": 64,
+        "len": 72,
+        "overlap_match": 21,
+        "overlap_len": 64,
+        "prefix_exact": false,
+        "full_exact": false,
+        "first_diff": 21
+      },
+      "2gpu_d0_vs_2gpu_d15_overlap": "7/64"
+    }
+  },
+  "nll": {
+    "nll_hu_math_1gpu": {
+      "rc": 0,
+      "hash": "d1aebdf99483a5f3",
+      "line": "NLL 2.0641 over 73 tokens, top-1 = next token 43 of 73; logits d1aebdf99483a5f3",
+      "wall_s": 9.58
+    },
+    "nll_hu_math_2gpu": {
+      "rc": 0,
+      "hash": "d1aebdf99483a5f3",
+      "line": "NLL 2.0641 over 73 tokens, top-1 = next token 43 of 73; logits d1aebdf99483a5f3",
+      "wall_s": 9.61
+    },
+    "nll_long_win_1gpu": {
+      "rc": 0,
+      "hash": "48bc4e24e82c4ebe",
+      "line": "NLL 0.3265 over 2415 tokens, top-1 = next token 2266 of 2415; logits 48bc4e24e82c4ebe",
+      "wall_s": 13.61
+    },
+    "nll_long_win_2gpu": {
+      "rc": 0,
+      "hash": "ed9f8fa059af8ee9",
+      "line": "NLL 0.2949 over 2415 tokens, top-1 = next token 2278 of 2415; logits ed9f8fa059af8ee9",
+      "wall_s": 12.6
+    }
+  },
+  "bits": {
+    "bits_1gpu_self": {
+      "rc": 0,
+      "wall_s": 11.59,
+      "ok_count": 20,
+      "failed_count": 0,
+      "failed_lines": [],
+      "summary_lines": [
+        "last 3 rows                                                0 of 606144 logits differ  OK",
+        "last 5 rows                                                0 of 1010240 logits differ  OK",
+        "last 8 rows                                                0 of 1616384 logits differ  OK",
+        "last 9 rows                                                0 of 1818432 logits differ  OK",
+        "last 10 rows                                               0 of 2020480 logits differ  OK",
+        "last 12 rows                                               0 of 2424576 logits differ  OK",
+        "last 15 rows                                               0 of 3030720 logits differ  OK",
+        "8 rows with an overflow beside 8 good ones, reported       0 of 16 rows wrong  OK"
+      ]
+    },
+    "bits_1gpu_ref": {
+      "rc": 0,
+      "wall_s": 12.63,
+      "ok_count": 20,
+      "failed_count": 0,
+      "failed_lines": [],
+      "summary_lines": [
+        "last 3 rows                                                0 of 606144 logits differ  OK",
+        "last 5 rows                                                0 of 1010240 logits differ  OK",
+        "last 8 rows                                                0 of 1616384 logits differ  OK",
+        "last 9 rows                                                0 of 1818432 logits differ  OK",
+        "last 10 rows                                               0 of 2020480 logits differ  OK",
+        "last 12 rows                                               0 of 2424576 logits differ  OK",
+        "last 15 rows                                               0 of 3030720 logits differ  OK",
+        "8 rows with an overflow beside 8 good ones, reported       0 of 16 rows wrong  OK"
+      ]
+    },
+    "bits_2gpu_vs_ref": {
+      "rc": 0,
+      "wall_s": 11.59,
+      "ok_count": 20,
+      "failed_count": 0,
+      "failed_lines": [],
+      "summary_lines": [
+        "last 3 rows                                                0 of 606144 logits differ  OK",
+        "last 5 rows                                                0 of 1010240 logits differ  OK",
+        "last 8 rows                                                0 of 1616384 logits differ  OK",
+        "last 9 rows                                                0 of 1818432 logits differ  OK",
+        "last 10 rows                                               0 of 2020480 logits differ  OK",
+        "last 12 rows                                               0 of 2424576 logits differ  OK",
+        "last 15 rows                                               0 of 3030720 logits differ  OK",
+        "8 rows with an overflow beside 8 good ones, reported       0 of 16 rows wrong  OK"
+      ]
+    }
+  }
+}

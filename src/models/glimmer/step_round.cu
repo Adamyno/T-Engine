@@ -29,6 +29,9 @@ template <int NT, int W, int TW, bool HW = false> void go(cudaStream_t s, int de
 }
 }  // namespace
 
+#ifdef QE_SM75_PORT
+bool round_product(cudaStream_t, int, int, const Mat&, const Act&, int, void*, int, float*) { return false; }   // use step.cuh products
+#else
 bool round_product(cudaStream_t s, int dev, int sms, const Mat& m, const Act& x, int epi, void* y, int ldy, float* amax) {
     const int T = x.T, on = T <= 24 ? round_bits() : round_bits() >> 3;   // bits 1, 2, 4: 17 to 24 rows; 8, 16, 32: the same products at 25 to 32
     if (!on || epi != E_BF || T <= 16 || T > 32 || sms < 64) return false;
@@ -40,4 +43,5 @@ bool round_product(cudaStream_t s, int dev, int sms, const Mat& m, const Act& x,
     else go<4, 8, 2, true>(s, dev, sms, m, x, y, ldy, amax);   // four row tiles: the warps without a tile copy the rows' bytes (at the engine's clock the form without them loses)
     return true;
 }
+#endif
 }  // namespace gl

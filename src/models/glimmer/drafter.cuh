@@ -389,6 +389,9 @@ void Engine::tune(const Tune& t) {
     auto set = [](int& to, int v, int was) { to = v < 0 ? was : v; };
     set(e.now.kp4, t.kp4, e.was.kp4), set(e.now.screen, t.screen, e.was.screen), set(e.now.pick, t.pick, e.was.pick), set(e.now.segs, t.segs, e.was.segs), set(e.now.shared, t.shared, e.was.shared), set(e.now.chunk, t.chunk, e.was.chunk), set(e.now.ranges, t.ranges, e.was.ranges), set(e.now.one, t.one, e.was.one), set(e.now.from, t.from, e.was.from), set(e.now.waves, t.waves, e.was.waves), set(e.now.pace, t.pace, e.was.pace), set(e.now.ahead, t.ahead, e.was.ahead), set(e.now.far, t.far, e.was.far), set(e.now.hold, t.hold, e.was.hold), set(e.now.shape, t.shape, e.was.shape), set(e.now.apart, t.apart, e.was.apart), set(e.now.gates, t.gates, e.was.gates), set(e.now.help, t.help, e.was.help), set(e.now.near, t.near, e.was.near), set(e.now.wo, t.wo, e.was.wo), set(e.now.wd, t.wd, e.was.wd), set(e.now.space, t.space, e.was.space);
     set(e.now.dpick, t.dpick, e.was.dpick), set(e.now.dexact, t.dexact, e.was.dexact), set(e.now.zero, std::min(t.zero, WZ_TOK), e.was.zero);
+#ifdef QE_SM75_PORT
+    e.now.zero = 0;   // T-Engine sm_75: k_winzero WZ path unavailable on 64 KiB smem; always use k_attention
+#endif
     if (e.now.one > 0 && !e.streams) throw std::runtime_error("tune: one launch: not on these cards");
     if ((e.now.kp4 != e.was.kp4 && !e.cfg.arms) || (e.now.screen && !e.was.screen) || e.now.kp4 > 1) throw std::runtime_error("tune: not loaded");
     e.now.pick = std::clamp(e.now.pick, CANDS, PICK_MOST), e.now.ranges = std::max(e.now.ranges, GRAPH_ROWS + 1);   // trees of drafts are no chunks

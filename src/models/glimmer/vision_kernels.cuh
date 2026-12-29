@@ -10,6 +10,9 @@
 #include <cuda_runtime.h>
 #include "vision.h"
 #include "vision_layout.h"
+#ifdef QE_SM75_PORT
+#include "kernels/sm75_prims.cuh"
+#endif
 
 namespace glv {
 #define DI __device__ __forceinline__
@@ -48,14 +51,22 @@ inline Plan plan_mul(int N, int K, int T, int rows, int tok, int grid, int piece
 }
 struct Range { int q0, nq, a, b; };           // queries q0.. (at most 128) see the patches a..b - 1; nq holds the head << 16
 
+#ifdef QE_SM75_PORT
+DI void cp16(unsigned s, const void* g, bool ok = true) { ::qe_sm75::cp_async_sync(s, g, 16, ok ? 16 : 0); }
+#else
 DI void cp16(unsigned s, const void* g, bool ok = true) { asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(s), "l"(g), "r"(ok ? 16 : 0) : "memory"); }
+#endif
 DI uint4 lds4(unsigned s) { uint4 v; asm volatile("ld.shared.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(v.x), "=r"(v.y), "=r"(v.z), "=r"(v.w) : "r"(s) : "memory"); return v; }
 DI uint2 lds2(unsigned s) { uint2 v; asm volatile("ld.shared.v2.u32 {%0,%1}, [%2];" : "=r"(v.x), "=r"(v.y) : "r"(s) : "memory"); return v; }
 DI uint32_t lds1(unsigned s) { uint32_t v; asm volatile("ld.shared.u32 %0, [%1];" : "=r"(v) : "r"(s) : "memory"); return v; }
 DI unsigned sma(const void* p) { return (unsigned)__cvta_generic_to_shared(p); }
 DI void mma(float (&c)[4], const uint32_t (&a)[4], uint32_t b0, uint32_t b1) {
+#ifdef QE_SM75_PORT
+    ::qe_sm75::m16_f32_f16(c, a, b0, b1);
+#else
     asm("mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
         : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3]) : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 DI __half2 as_h2(uint32_t v) { return *reinterpret_cast<const __half2*>(&v); }
 DI uint32_t bits(__half2 v) { return *reinterpret_cast<const uint32_t*>(&v); }
@@ -70,19 +81,40 @@ struct Ring {
     unsigned b0; int S;
     DI void init(int threads, int warps) const {
         for (int i = 0; i < S; i++) {
+#ifdef QE_SM75_PORT
+            ::qe75_mb_init(b0 + i * 8, (unsigned)threads);
+            ::qe75_mb_init(b0 + (S + i) * 8, (unsigned)warps);
+#else
             asm volatile("mbarrier.init.shared.b64 [%0], %1;" ::"r"(b0 + i * 8), "r"(threads) : "memory");
             asm volatile("mbarrier.init.shared.b64 [%0], %1;" ::"r"(b0 + (S + i) * 8), "r"(warps) : "memory");
+#endif
         }
     }
     DI static void wait(unsigned bar, unsigned parity) {
+#ifdef QE_SM75_PORT
+        ::qe75_mb_wait(bar, parity);
+#else
         uint32_t ok;
         do { asm volatile("{ .reg .pred p; mbarrier.test_wait.parity.shared.b64 p, [%1], %2; selp.u32 %0, 1, 0, p; }" : "=r"(ok) : "r"(bar), "r"(parity) : "memory"); } while (!ok);
+#endif
     }
     DI void wait_empty(int i, int round) const { if (round) wait(b0 + (S + i) * 8, (round - 1) & 1); }
     DI void wait_full(int i, int round) const { wait(b0 + i * 8, round & 1); }
-    DI void copied(int i) const { asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];" ::"r"(b0 + i * 8) : "memory"); }
-    DI void written(int i) const { [[maybe_unused]] unsigned long long z; asm volatile("mbarrier.arrive.shared.b64 %0, [%1];" : "=l"(z) : "r"(b0 + i * 8) : "memory"); }   // plain stores before it
-    DI void read(int i) const { [[maybe_unused]] unsigned long long z; asm volatile("mbarrier.arrive.shared.b64 %0, [%1];" : "=l"(z) : "r"(b0 + (S + i) * 8) : "memory"); }
+    #ifdef QE_SM75_PORT
+DI void copied(int i) const { ::qe75_mb_arrive(b0 + i * 8); }
+#else
+DI void copied(int i) const { asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];" ::"r"(b0 + i * 8) : "memory"); }
+#endif
+    #ifdef QE_SM75_PORT
+DI void written(int i) const { ::qe75_mb_arrive(b0 + i * 8); }
+#else
+DI void written(int i) const { [[maybe_unused]] unsigned long long z; asm volatile("mbarrier.arrive.shared.b64 %0, [%1];" : "=l"(z) : "r"(b0 + i * 8) : "memory"); }
+#endif   // plain stores before it
+    #ifdef QE_SM75_PORT
+DI void read(int i) const { ::qe75_mb_arrive(b0 + (S + i) * 8); }
+#else
+DI void read(int i) const { [[maybe_unused]] unsigned long long z; asm volatile("mbarrier.arrive.shared.b64 %0, [%1];" : "=l"(z) : "r"(b0 + (S + i) * 8) : "memory"); }
+#endif
 };
 
 // ---- products. A block = RW x TW computing warps, each MR tiles of 16 rows x NT groups of 8 patches, and one warp that loads; PER blocks
@@ -94,8 +126,16 @@ template <int MR_, int NT_, int RW_, int TW_, int PER_> struct Shape {
     static constexpr int MR = MR_, NT = NT_, RW = RW_, TW = TW_, PER = PER_, W = RW * TW, ROWS = RW * MR * 16, TOK = TW * NT * 8, TH = (W + 1) * 32, PART = W * 32 * MR * NT;   // PART: float4 of a piece
 };
 template <int WT> struct ShapeOf { using type = Shape<2, 8, 4, 2, 1>; };
+#ifdef QE_SM75_PORT
+// Turing sm_75 smem limit: for W_F16 narrow TW to 1 so a 2-stage ring fits well under 64 KiB (TW=2 gives 65,600 B > 65,536 B)
+template <> struct ShapeOf<W_F16> { using type = Shape<2, 8, 4, 1, 1>; };
+#endif
 template <int WT, class P> constexpr int m_stage() { return P::RW * P::MR * tile_bytes(WT) + P::TOK * 128; }
+#ifdef QE_SM75_PORT
+template <int WT, class P> constexpr int m_ring() { const int r = (63488 / P::PER) / (m_stage<WT, P>() + 32); return r > 4 ? 4 : (r < 2 ? 2 : r); }
+#else
 template <int WT, class P> constexpr int m_ring() { return (102400 / P::PER) / (m_stage<WT, P>() + 32) > 4 ? 4 : (102400 / P::PER) / (m_stage<WT, P>() + 32); }
+#endif
 template <int WT, class P> constexpr int m_smem() { return m_ring<WT, P>() * (m_stage<WT, P>() + 32); }
 
 // the scales a lane needs of a tile's 64 columns: of rows g and g + 8, each twice in a register pair of halves
@@ -339,7 +379,13 @@ __global__ void __launch_bounds__(P::TH, P::PER) k_mul(const __grid_constant__ M
 
 // ---- attention: a unit = up to 128 queries of a head, 16 per warp, against the patches [a, b), read in strips of 64.
 // Queries come multiplied by log2(e) / sqrt(96): the weight of a score s is 2^s
-constexpr int A_TH = 256, A_ST = 24576, A_S = 4, A_SMEM = A_S * A_ST + A_S * 16;
+constexpr int A_TH = 256, A_ST = 24576,
+#ifdef QE_SM75_PORT
+    A_S = 2,   // 2-stage ring: A_SMEM = 49,184 B (< 64 KiB)
+#else
+    A_S = 4,
+#endif
+    A_SMEM = A_S * A_ST + A_S * 16;
 __global__ void __launch_bounds__(A_TH, 1) k_attn(const f16* __restrict__ q, const f16* __restrict__ k, const f16* __restrict__ v, f16* __restrict__ out, int first, const Range* __restrict__ units, int total, int grid, unsigned* __restrict__ ctr) {
     extern __shared__ __align__(128) char sm[];
     __shared__ int s_u;

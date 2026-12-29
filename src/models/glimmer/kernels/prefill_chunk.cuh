@@ -364,7 +364,11 @@ __global__ void __launch_bounds__(256, 1) k_chunk(const __grid_constant__ Mat m,
 }
 
 // Rows for which this kernel takes less time than the narrower tiles of k_prefill: not up to 112, and not where two tiles of 112 or three of 96 fit better than four or five of 64 (by time)
+#ifdef QE_SM75_PORT
+constexpr bool chunk_pays(int T) { return false; }   // Turing: k_chunk needs ~98 KiB smem; use k_prefill
+#else
 constexpr bool chunk_pays(int T) { return T > 112 && !(T > 192 && T <= 224) && !(T > 256 && T <= 288); }
+#endif
 #ifndef GL_ON_HOST
 struct ChunkLaunch { const Mat& m; const Act& x; void* y; int ldy, blocks, dev; unsigned* ctr; uint4* ws; size_t ws_bytes; float* amax_out; cudaStream_t s; };   // dev: a number per card, for what is set once
 template <int EPI, int K> cudaError_t launch_chunk_of(const ChunkLaunch& a) {
@@ -378,6 +382,9 @@ template <int EPI, int K> cudaError_t launch_chunk_of(const ChunkLaunch& a) {
     return cudaSuccess;
 }
 // For the matrices of the model; false: not a case of this kernel, or one where it does not pay (k_prefill takes any). any: whenever it can
+#ifdef QE_SM75_PORT
+template <int EPI> bool launch_chunk(const ChunkLaunch&, cudaError_t&, bool = false) { return false; }
+#else
 template <int EPI> bool launch_chunk(const ChunkLaunch& a, cudaError_t& err, bool any = false) {
     if (a.m.N % ChunkShape<4, 4, 4, 2>::ROWS || a.x.T <= 64 || !(any || chunk_pays(a.x.T))) return false;
     if constexpr (EPI == E_GLU || EPI == E_BF) if (a.m.K == 6656) { err = launch_chunk_of<EPI, 6656>(a); return true; }
@@ -387,6 +394,7 @@ template <int EPI> bool launch_chunk(const ChunkLaunch& a, cudaError_t& err, boo
     }
     return false;
 }
+#endif
 #endif
 constexpr size_t CHUNK_CTR(int blocks) { return 1 + 8 * (size_t)blocks; }   // counters, all 0 before the first launch
 constexpr int CHUNK_PAD = 64;                                // floats that Act::xs has behind its last row

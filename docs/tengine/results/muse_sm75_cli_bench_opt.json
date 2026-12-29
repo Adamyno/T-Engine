@@ -1,0 +1,1107 @@
+{
+  "meta": {
+    "model": "Muse Glimmer 1.5 30B INT4 (DENSE ~30B active params \u2014 NEVER mix with Qwen4 MoE t/s)",
+    "model_density": "DENSE ~30B active",
+    "engine": "T-Engine glimmer (glimmer_run) sm_75",
+    "branch": "sm75-muse-glimmer",
+    "base_commit_p1": "f5b9cce17a5258434c6c14d472b3423df28bc1ea",
+    "verified_code_commit": "8bb1bcabee6d6adbd9682673d1b229047914b939",
+    "private_repo": "https://github.com/Adamyno/T-Engine",
+    "generated_at": "2026-12-29 03:57:39 CET",
+    "protocol": "P1-compatible: Muse chat template 5 prompts, greedy temp=0, CUDA graphs ON, no CPU affinity pinning, r1/r2/r3 3 warm runs per prompt, median of 3 per prompt then median across 5 prompts (--gen 256). Each run in own sudo -n systemd-run unit (User=adam, LimitCORE=0:0, LD_PRELOAD=nocore.so, inner timeout <=165s), llama-swap idle & GPUs <=50 MiB before each, GPUs back to 1 MiB after.",
+    "root_cause_fixed": "Missing __syncwarp() before lane-0-only software mbarrier arrivals on QE_SM75_PORT. Under Volta/Turing Independent Thread Scheduling, lane 0 could release full/empty mbarrier while lanes 1..31's prior shared-memory stores (t4_store_k/v) or loads (V tiles, lds4 weights/activations) were still in flight or not yet visible. Added __syncwarp() before lane-0 qe75_mb_arrive in k_attention bar_arrive/bar_arrive_flat, k_prefill empty arrive, and step_stream empty arrive (upstream #else untouched)."
+  },
+  "before_p1_vs_after_p2": {
+    "before_p1_non_deterministic": {
+      "1gpu_d0": {
+        "median_tps": 37.1,
+        "verify_ms": 26.92,
+        "warm_3of3_prompts": "2/5"
+      },
+      "1gpu_d15": {
+        "median_tps": 117.2,
+        "verify_ms": null,
+        "warm_3of3_prompts": "0/5"
+      },
+      "2gpu_d0": {
+        "median_tps": 64.2,
+        "verify_ms": 15.57,
+        "warm_3of3_prompts": "1/5"
+      },
+      "2gpu_d15": {
+        "median_tps": 283.1,
+        "verify_ms": null,
+        "warm_3of3_prompts": "0/5"
+      }
+    },
+    "after_p2_exact_and_deterministic": {
+      "1gpu_d0": {
+        "median_tps": 37.3,
+        "verify_ms": 26.8,
+        "warm_3of3_prompts": "5/5"
+      },
+      "1gpu_d15": {
+        "median_tps": 119.4,
+        "verify_ms": 43.39,
+        "warm_3of3_prompts": "5/5"
+      },
+      "2gpu_d0": {
+        "median_tps": 64.6,
+        "verify_ms": 15.49,
+        "warm_3of3_prompts": "5/5"
+      },
+      "2gpu_d15": {
+        "median_tps": 279.5,
+        "verify_ms": 18.0,
+        "warm_3of3_prompts": "5/5"
+      }
+    },
+    "d15_speedup_vs_d0_after": {
+      "1gpu": 3.201,
+      "2gpu": 4.327
+    }
+  },
+  "core_verification": {
+    "total_runs": 60,
+    "all_rc0": true,
+    "checks": {
+      "d15_vs_d0_overlap_exact": {
+        "1gpu_hu_math": true,
+        "2gpu_hu_math": true,
+        "1gpu_hu_tech": true,
+        "2gpu_hu_tech": true,
+        "1gpu_code_py": true,
+        "2gpu_code_py": true,
+        "1gpu_hu_nothink": true,
+        "2gpu_hu_nothink": true,
+        "1gpu_en_logic": true,
+        "2gpu_en_logic": true
+      },
+      "d15_vs_d0_full_d0_slice": {
+        "1gpu_hu_math": true,
+        "2gpu_hu_math": true,
+        "1gpu_hu_tech": true,
+        "2gpu_hu_tech": true,
+        "1gpu_code_py": true,
+        "2gpu_code_py": true,
+        "1gpu_hu_nothink": true,
+        "2gpu_hu_nothink": true,
+        "1gpu_en_logic": true,
+        "2gpu_en_logic": true
+      },
+      "1gpu_vs_2gpu_d0_full": {
+        "hu_math": true,
+        "hu_tech": true,
+        "code_py": true,
+        "hu_nothink": true,
+        "en_logic": true
+      },
+      "1gpu_vs_2gpu_d15_full": {
+        "hu_math": true,
+        "hu_tech": true,
+        "code_py": true,
+        "hu_nothink": true,
+        "en_logic": true
+      }
+    },
+    "groups": {
+      "1gpu|d0|hu_math": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 37.5,
+        "verify_ms_median": 26.65,
+        "draft_ms_median": 0.0
+      },
+      "1gpu|d0|hu_tech": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 37.3,
+        "verify_ms_median": 26.83,
+        "draft_ms_median": 0.0
+      },
+      "1gpu|d0|code_py": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 37.3,
+        "verify_ms_median": 26.8,
+        "draft_ms_median": 0.0
+      },
+      "1gpu|d0|hu_nothink": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 37.5,
+        "verify_ms_median": 26.69,
+        "draft_ms_median": 0.0
+      },
+      "1gpu|d0|en_logic": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 37.3,
+        "verify_ms_median": 26.81,
+        "draft_ms_median": 0.0
+      },
+      "1gpu|d15|hu_math": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          259,
+          259,
+          259
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 119.4,
+        "verify_ms_median": 43.34,
+        "draft_ms_median": 4.68
+      },
+      "1gpu|d15|hu_tech": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          257,
+          257,
+          257
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 104.2,
+        "verify_ms_median": 43.46,
+        "draft_ms_median": 4.7
+      },
+      "1gpu|d15|code_py": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          260,
+          260,
+          260
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 146.0,
+        "verify_ms_median": 43.23,
+        "draft_ms_median": 4.7
+      },
+      "1gpu|d15|hu_nothink": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          257,
+          257,
+          257
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 49.8,
+        "verify_ms_median": 43.39,
+        "draft_ms_median": 4.65
+      },
+      "1gpu|d15|en_logic": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 170.7,
+        "verify_ms_median": 43.46,
+        "draft_ms_median": 4.74
+      },
+      "2gpu|d0|hu_math": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 65.1,
+        "verify_ms_median": 15.37,
+        "draft_ms_median": 0.0
+      },
+      "2gpu|d0|hu_tech": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 64.5,
+        "verify_ms_median": 15.51,
+        "draft_ms_median": 0.0
+      },
+      "2gpu|d0|code_py": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 64.6,
+        "verify_ms_median": 15.49,
+        "draft_ms_median": 0.0
+      },
+      "2gpu|d0|hu_nothink": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 64.9,
+        "verify_ms_median": 15.4,
+        "draft_ms_median": 0.0
+      },
+      "2gpu|d0|en_logic": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 64.5,
+        "verify_ms_median": 15.51,
+        "draft_ms_median": 0.0
+      },
+      "2gpu|d15|hu_math": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          259,
+          259,
+          259
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 279.5,
+        "verify_ms_median": 17.92,
+        "draft_ms_median": 2.6
+      },
+      "2gpu|d15|hu_tech": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          257,
+          257,
+          257
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 242.7,
+        "verify_ms_median": 18.06,
+        "draft_ms_median": 2.62
+      },
+      "2gpu|d15|code_py": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          260,
+          260,
+          260
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 339.1,
+        "verify_ms_median": 18.01,
+        "draft_ms_median": 2.63
+      },
+      "2gpu|d15|hu_nothink": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          257,
+          257,
+          257
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 116.8,
+        "verify_ms_median": 17.88,
+        "draft_ms_median": 2.6
+      },
+      "2gpu|d15|en_logic": {
+        "all3_full_equal": true,
+        "all3_prefix_equal": true,
+        "lens": [
+          256,
+          256,
+          256
+        ],
+        "rcs": [
+          0,
+          0,
+          0
+        ],
+        "tps_median": 398.4,
+        "verify_ms_median": 18.0,
+        "draft_ms_median": 2.64
+      },
+      "SUMMARY|1gpu|d0": {
+        "prompts_full_equal_3of3": "5/5",
+        "median_of_prompt_medians_tps": 37.3,
+        "median_verify_ms": 26.8
+      },
+      "SUMMARY|1gpu|d15": {
+        "prompts_full_equal_3of3": "5/5",
+        "median_of_prompt_medians_tps": 119.4,
+        "median_verify_ms": 43.39
+      },
+      "SUMMARY|2gpu|d0": {
+        "prompts_full_equal_3of3": "5/5",
+        "median_of_prompt_medians_tps": 64.6,
+        "median_verify_ms": 15.49
+      },
+      "SUMMARY|2gpu|d15": {
+        "prompts_full_equal_3of3": "5/5",
+        "median_of_prompt_medians_tps": 279.5,
+        "median_verify_ms": 18.0
+      }
+    },
+    "final_gpu_mem_mib": [
+      1,
+      1,
+      1
+    ],
+    "final_llama_swap": "{\"running\":[]}"
+  },
+  "long_context_over_2048": {
+    "bits_1gpu_2416": {
+      "rc": 0,
+      "ok": 39,
+      "failed": 0,
+      "wall_s": 105.84,
+      "ref_exists": true
+    },
+    "bits_2gpu_vs_ref_2416": {
+      "rc": 0,
+      "ok": 39,
+      "failed": 0,
+      "wall_s": 60.62
+    },
+    "nll_long2416": {
+      "1gpu": {
+        "rc": 0,
+        "nll": "0.4968",
+        "hash": "704fc7c2ef57892f"
+      },
+      "2gpu": {
+        "rc": 0,
+        "nll": "0.4968",
+        "hash": "704fc7c2ef57892f"
+      },
+      "equal_hash": true
+    },
+    "nll_hu_math": {
+      "1gpu": {
+        "rc": 0,
+        "nll": "2.0641",
+        "hash": "d1aebdf99483a5f3"
+      },
+      "2gpu": {
+        "rc": 0,
+        "nll": "2.0641",
+        "hash": "d1aebdf99483a5f3"
+      },
+      "equal_hash": true
+    },
+    "long_gen": {
+      "1gpu_d0": {
+        "rc": 0,
+        "tps": 36.7,
+        "n": 128
+      },
+      "1gpu_d15": {
+        "rc": 0,
+        "tps": 192.1,
+        "n": 134
+      },
+      "2gpu_d0": {
+        "rc": 0,
+        "tps": 63.2,
+        "n": 128
+      },
+      "2gpu_d15": {
+        "rc": 0,
+        "tps": 448.4,
+        "n": 134
+      }
+    },
+    "long_gen_cmp": {
+      "1gpu_d0_eq_2gpu_d0": true,
+      "1gpu_d0_eq_1gpu_d15_prefix": true,
+      "2gpu_d0_eq_2gpu_d15_prefix": true
+    },
+    "final_mem": [
+      1,
+      1,
+      1
+    ]
+  },
+  "priority_b_tune_and_kernel_sweeps": {
+    "conclusion": "Default non-draft d0 Tune is already optimal on sm_75 (d0 near DRAM weight-bandwidth roofline); no speed knob beat default by >=2% without breaking anything, so defaults kept and experimental TWARPS hook reverted. d0 throughput unchanged within noise (+0.5% 1gpu, +0.6% 2gpu) while exactness/determinism went from broken to 100%.",
+    "speed_by_2gpu_ms_rows": [
+      "[glimmer] weights on card 0: 13.33 GB, drafter 0.93 GB",
+      "[glimmer] weights on card 1: 13.34 GB, drafter 0.93 GB",
+      "chunk of 2048 tokens at   6144:  851.02 ms,   2407 tok/s",
+      "chunk of  600 tokens at   6144:  297.36 ms,   2018 tok/s",
+      "chunk of  256 tokens at   6144:  123.54 ms,   2072 tok/s",
+      "-                            4: 16.24 8: 16.50 10: 17.70 12: 17.84 14: 18.20 16: 18.46 18: 24.57 20: 24.51 24: 25.06 28: 34.17 32: 34.61 40: 41.14",
+      "one=16,from=1                4: 48.54 8: 47.57 10: 50.80 12: 50.40 14: 50.71 16: 49.89 18: 24.73 20: 24.66 24: 25.40 28: 34.40 32: 34.49 40: 41.54",
+      "one=32,from=1                4: 48.62 8: 47.77 10: 51.00 12: 50.51 14: 51.00 16: 50.30 18: 52.53 20: 52.70 24: 52.01 28: 57.58 32: 57.27 40: 41.82",
+      "one=8,from=4                 4: 48.86 8: 47.99 10: 17.80 12: 18.07 14: 18.38 16: 18.53 18: 24.66 20: 24.74 24: 25.26 28: 34.55 32: 34.88 40: 41.59",
+      "pace=1                       4: 16.30 8: 16.57 10: 17.74 12: 17.93 14: 18.29 16: 18.61 18: 24.79 20: 24.79 24: 25.30 28: 34.56 32: 34.89 40: 41.57",
+      "pace=4                       4: 16.32 8: 16.57 10: 17.78 12: 17.95 14: 18.29 16: 18.59 18: 24.79 20: 24.84 24: 25.31 28: 34.60 32: 34.93 40: 41.62",
+      "ahead=2                      4: 16.32 8: 16.57 10: 17.76 12: 17.99 14: 18.33 16: 18.61 18: 24.78 20: 24.78 24: 25.35 28: 34.63 32: 35.08 40: 41.67",
+      "ahead=12                     4: 16.29 8: 16.60 10: 17.77 12: 18.01 14: 18.29 16: 18.62 18: 24.79 20: 24.83 24: 25.43 28: 34.68 32: 34.99 40: 41.85",
+      "waves=2                      4: 16.30 8: 16.60 10: 17.79 12: 18.02 14: 18.32 16: 18.67 18: 24.83 20: 24.90 24: 25.49 28: 34.76 32: 35.04 40: 41.98",
+      "chunk=0                      4: 16.34 8: 16.61 10: 17.78 12: 18.05 14: 18.41 16: 18.65 18: 24.92 20: 24.92 24: 25.53 28: 34.89 32: 35.29 40: 42.00",
+      "one=16,from=1,pace=1         4: 49.41 8: 48.38 10: 51.52 12: 51.05 14: 51.62 16: 50.76 18: 25.09 20: 25.09 24: 25.67 28: 34.93 32: 35.08 40: 42.14",
+      "one=16,from=1,ahead=12       4: 49.47 8: 48.34 10: 51.76 12: 51.08 14: 51.62 16: 50.90 18: 25.00 20: 25.05 24: 25.92 28: 35.12 32: 35.14 40: 42.22",
+      "one=16,from=1,pace=4         4: 49.43 8: 48.40 10: 51.76 12: 51.09 14: 51.67 16: 50.99 18: 25.11 20: 25.10 24: 25.93 28: 35.09 32: 35.17 40: 42.37",
+      "-                            4: 16.38 8: 16.66 10: 17.90 12: 18.06 14: 18.42 16: 18.75 18: 25.06 20: 25.12 24: 25.71 28: 35.06 32: 35.43 40: 42.31",
+      "one=16,from=1                4: 49.45 8: 48.44 10: 51.76 12: 51.09 14: 51.58 16: 50.86 18: 25.13 20: 25.11 24: 25.95 28: 35.08 32: 35.28 40: 42.53",
+      "one=32,from=1                4: 49.56 8: 48.49 10: 51.78 12: 51.10 14: 51.73 16: 50.87 18: 53.12 20: 53.22 24: 52.64 28: 58.40 32: 57.85 40: 42.34",
+      "one=8,from=4                 4: 49.47 8: 48.50 10: 18.05 12: 18.29 14: 18.49 16: 18.71 18: 25.02 20: 25.15 24: 25.70 28: 35.08 32: 35.38 40: 42.29",
+      "pace=1                       4: 16.39 8: 16.63 10: 17.92 12: 18.06 14: 18.46 16: 18.73 18: 25.05 20: 25.13 24: 25.67 28: 35.10 32: 35.31 40: 42.43",
+      "pace=4                       4: 16.36 8: 16.64 10: 17.94 12: 18.07 14: 18.46 16: 18.80 18: 25.04 20: 25.15 24: 25.64 28: 35.10 32: 35.42 40: 42.30",
+      "ahead=2                      4: 16.40 8: 16.65 10: 17.91 12: 18.10 14: 18.48 16: 18.77 18: 25.04 20: 25.14 24: 25.66 28: 35.15 32: 35.35 40: 42.38",
+      "ahead=12                     4: 16.33 8: 16.61 10: 17.86 12: 18.01 14: 18.42 16: 18.80 18: 25.06 20: 25.04 24: 25.69 28: 35.14 32: 35.49 40: 42.21",
+      "waves=2                      4: 16.37 8: 16.64 10: 17.90 12: 18.08 14: 18.44 16: 18.75 18: 25.06 20: 25.07 24: 25.73 28: 35.10 32: 35.43 40: 42.37",
+      "chunk=0                      4: 16.37 8: 16.62 10: 17.86 12: 18.07 14: 18.46 16: 18.76 18: 25.05 20: 25.06 24: 25.64 28: 35.13 32: 35.39 40: 42.27",
+      "one=16,from=1,pace=1         4: 49.58 8: 48.65 10: 51.80 12: 51.11 14: 51.63 16: 50.92 18: 25.18 20: 25.12 24: 25.83 28: 35.11 32: 35.23 40: 42.29",
+      "one=16,from=1,ahead=12       4: 49.61 8: 48.41 10: 51.87 12: 51.11 14: 51.87 16: 51.04 18: 25.12 20: 25.16 24: 25.94 28: 35.24 32: 35.18 40: 42.37",
+      "one=16,from=1,pace=4         4: 49.62 8: 48.77 10: 51.92 12: 51.39 14: 51.89 16: 51.00 18: 25.14 20: 25.18 24: 25.91 28: 35.20 32: 35.27 40: 42.42"
+    ],
+    "d15_env_screen": [
+      {
+        "gpu": "2gpu",
+        "env_name": "kp4_0",
+        "env": {
+          "GLIMMER_KP4": "0"
+        },
+        "median_tps": 280.9,
+        "all_prefix_eq_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "tps": 280.9,
+            "per_step": 5.8,
+            "tok_step_exact": 5.795454545454546,
+            "verify_ms": 17.9,
+            "draft_ms": 2.73,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_tech",
+            "tps": 247.3,
+            "per_step": 5.14,
+            "tok_step_exact": 5.14,
+            "verify_ms": 18.03,
+            "draft_ms": 2.75,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "code_py",
+            "tps": 337.1,
+            "per_step": 7.0,
+            "tok_step_exact": 7.0,
+            "verify_ms": 18.0,
+            "draft_ms": 2.76,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_nothink",
+            "tps": 117.3,
+            "per_step": 2.42,
+            "tok_step_exact": 2.4150943396226414,
+            "verify_ms": 17.87,
+            "draft_ms": 2.72,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "en_logic",
+            "tps": 408.7,
+            "per_step": 8.5,
+            "tok_step_exact": 8.5,
+            "verify_ms": 18.01,
+            "draft_ms": 2.79,
+            "prefix_eq_d0": true,
+            "rc": 0
+          }
+        ]
+      },
+      {
+        "gpu": "2gpu",
+        "env_name": "screen_0",
+        "env": {
+          "GLIMMER_SCREEN": "0"
+        },
+        "median_tps": 267.7,
+        "all_prefix_eq_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "tps": 267.7,
+            "per_step": 5.73,
+            "tok_step_exact": 5.733333333333333,
+            "verify_ms": 17.89,
+            "draft_ms": 3.52,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_tech",
+            "tps": 232.6,
+            "per_step": 5.02,
+            "tok_step_exact": 5.019607843137255,
+            "verify_ms": 18.04,
+            "draft_ms": 3.54,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "code_py",
+            "tps": 325.0,
+            "per_step": 7.0,
+            "tok_step_exact": 7.0,
+            "verify_ms": 17.99,
+            "draft_ms": 3.55,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_nothink",
+            "tps": 112.9,
+            "per_step": 2.42,
+            "tok_step_exact": 2.4150943396226414,
+            "verify_ms": 17.86,
+            "draft_ms": 3.52,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "en_logic",
+            "tps": 381.4,
+            "per_step": 8.23,
+            "tok_step_exact": 8.225806451612904,
+            "verify_ms": 18.0,
+            "draft_ms": 3.57,
+            "prefix_eq_d0": true,
+            "rc": 0
+          }
+        ]
+      },
+      {
+        "gpu": "1gpu",
+        "env_name": "kp4_0",
+        "env": {
+          "GLIMMER_KP4": "0"
+        },
+        "median_tps": 120.1,
+        "all_prefix_eq_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "tps": 120.1,
+            "per_step": 5.8,
+            "tok_step_exact": 5.795454545454546,
+            "verify_ms": 43.43,
+            "draft_ms": 4.81,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_tech",
+            "tps": 106.1,
+            "per_step": 5.14,
+            "tok_step_exact": 5.14,
+            "verify_ms": 43.62,
+            "draft_ms": 4.84,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "code_py",
+            "tps": 144.4,
+            "per_step": 7.0,
+            "tok_step_exact": 7.0,
+            "verify_ms": 43.61,
+            "draft_ms": 4.86,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_nothink",
+            "tps": 50.0,
+            "per_step": 2.42,
+            "tok_step_exact": 2.4150943396226414,
+            "verify_ms": 43.51,
+            "draft_ms": 4.79,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "en_logic",
+            "tps": 175.4,
+            "per_step": 8.5,
+            "tok_step_exact": 8.5,
+            "verify_ms": 43.59,
+            "draft_ms": 4.88,
+            "prefix_eq_d0": true,
+            "rc": 0
+          }
+        ]
+      },
+      {
+        "gpu": "1gpu",
+        "env_name": "screen_0",
+        "env": {
+          "GLIMMER_SCREEN": "0"
+        },
+        "median_tps": 114.6,
+        "all_prefix_eq_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "tps": 114.6,
+            "per_step": 5.73,
+            "tok_step_exact": 5.733333333333333,
+            "verify_ms": 43.52,
+            "draft_ms": 6.5,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_tech",
+            "tps": 100.3,
+            "per_step": 5.02,
+            "tok_step_exact": 5.019607843137255,
+            "verify_ms": 43.52,
+            "draft_ms": 6.51,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "code_py",
+            "tps": 140.0,
+            "per_step": 7.0,
+            "tok_step_exact": 7.0,
+            "verify_ms": 43.48,
+            "draft_ms": 6.52,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_nothink",
+            "tps": 48.4,
+            "per_step": 2.42,
+            "tok_step_exact": 2.4150943396226414,
+            "verify_ms": 43.4,
+            "draft_ms": 6.46,
+            "prefix_eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "en_logic",
+            "tps": 164.5,
+            "per_step": 8.23,
+            "tok_step_exact": 8.225806451612904,
+            "verify_ms": 43.47,
+            "draft_ms": 6.54,
+            "prefix_eq_d0": true,
+            "rc": 0
+          }
+        ]
+      }
+    ],
+    "d0_env_screen": [
+      {
+        "gpu": "2gpu",
+        "env_name": "QE_P2P_0",
+        "env": {
+          "QE_P2P": "0"
+        },
+        "median_tps": 64.4,
+        "all_eq_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "tps": 64.8,
+            "verify_ms": 15.44,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_tech",
+            "tps": 64.4,
+            "verify_ms": 15.54,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "code_py",
+            "tps": 64.4,
+            "verify_ms": 15.52,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_nothink",
+            "tps": 64.9,
+            "verify_ms": 15.41,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "en_logic",
+            "tps": 64.4,
+            "verify_ms": 15.54,
+            "eq_d0": true,
+            "rc": 0
+          }
+        ]
+      },
+      {
+        "gpu": "2gpu",
+        "env_name": "HGA_0",
+        "env": {
+          "GLIMMER_HELP": "0",
+          "GLIMMER_GATES": "0",
+          "GLIMMER_APART": "0"
+        },
+        "median_tps": 64.5,
+        "all_eq_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "tps": 64.8,
+            "verify_ms": 15.42,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_tech",
+            "tps": 64.4,
+            "verify_ms": 15.53,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "code_py",
+            "tps": 64.4,
+            "verify_ms": 15.52,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "hu_nothink",
+            "tps": 64.9,
+            "verify_ms": 15.41,
+            "eq_d0": true,
+            "rc": 0
+          },
+          {
+            "pr": "en_logic",
+            "tps": 64.5,
+            "verify_ms": 15.51,
+            "eq_d0": true,
+            "rc": 0
+          }
+        ]
+      }
+    ],
+    "twarps_ab_screen_and_reverted": [
+      {
+        "tw": 8,
+        "gpu": "1gpu",
+        "median_tps_3pr": 37.2,
+        "baseline_3pr_median": 37.3,
+        "all_eq_ref_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "rc": 0,
+            "tps": 37.4,
+            "verify_ms": 26.74,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "code_py",
+            "rc": 0,
+            "tps": 37.2,
+            "verify_ms": 26.86,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "en_logic",
+            "rc": 0,
+            "tps": 37.2,
+            "verify_ms": 26.89,
+            "eq_ref_d0": true
+          }
+        ]
+      },
+      {
+        "tw": 8,
+        "gpu": "2gpu",
+        "median_tps_3pr": 65.4,
+        "baseline_3pr_median": 64.6,
+        "all_eq_ref_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "rc": 0,
+            "tps": 65.8,
+            "verify_ms": 15.19,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "code_py",
+            "rc": 0,
+            "tps": 65.3,
+            "verify_ms": 15.31,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "en_logic",
+            "rc": 0,
+            "tps": 65.4,
+            "verify_ms": 15.29,
+            "eq_ref_d0": true
+          }
+        ]
+      },
+      {
+        "tw": 2,
+        "gpu": "1gpu",
+        "median_tps_3pr": 36.8,
+        "baseline_3pr_median": 37.3,
+        "all_eq_ref_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "rc": 0,
+            "tps": 37.0,
+            "verify_ms": 27.05,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "code_py",
+            "rc": 0,
+            "tps": 36.8,
+            "verify_ms": 27.17,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "en_logic",
+            "rc": 0,
+            "tps": 36.8,
+            "verify_ms": 27.19,
+            "eq_ref_d0": true
+          }
+        ]
+      },
+      {
+        "tw": 2,
+        "gpu": "2gpu",
+        "median_tps_3pr": 63.6,
+        "baseline_3pr_median": 64.6,
+        "all_eq_ref_d0": true,
+        "per_prompt": [
+          {
+            "pr": "hu_math",
+            "rc": 0,
+            "tps": 64.0,
+            "verify_ms": 15.62,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "code_py",
+            "rc": 0,
+            "tps": 63.6,
+            "verify_ms": 15.73,
+            "eq_ref_d0": true
+          },
+          {
+            "pr": "en_logic",
+            "rc": 0,
+            "tps": 63.6,
+            "verify_ms": 15.73,
+            "eq_ref_d0": true
+          }
+        ]
+      }
+    ],
+    "post_rebuild_smoke_checks": [
+      {
+        "tag": "sm1",
+        "gpu": "1gpu",
+        "prompt": "hu_math",
+        "draft": "d0",
+        "rc": 0,
+        "eq_verified_ref": true,
+        "tps": 37.5
+      },
+      {
+        "tag": "sm2",
+        "gpu": "1gpu",
+        "prompt": "hu_math",
+        "draft": "d0",
+        "rc": 0,
+        "eq_verified_ref": true,
+        "tps": 37.5
+      },
+      {
+        "tag": "sm3",
+        "gpu": "2gpu",
+        "prompt": "code_py",
+        "draft": "d15",
+        "rc": 0,
+        "eq_verified_ref": true,
+        "tps": 341.2
+      },
+      {
+        "tag": "sm4",
+        "gpu": "2gpu",
+        "prompt": "code_py",
+        "draft": "d15",
+        "rc": 0,
+        "eq_verified_ref": true,
+        "tps": 341.4
+      }
+    ]
+  },
+  "tengine_vs_llama_cpp_nondraft": {
+    "note": "llama.cpp baselines from P1 (docs/tengine/results/muse_sm75_llama_cpp_baseline.json); non-draft predicted_per_second medians.",
+    "llama_nondraft": {
+      "1gpu": 31.3,
+      "2gpu_layer": 32.5,
+      "2gpu_tensor_best": 48.9
+    },
+    "tengine_d0_after": {
+      "1gpu": 37.3,
+      "2gpu": 64.6
+    },
+    "ratio_vs_best_llama_nondraft": {
+      "1gpu": 1.192,
+      "2gpu": 1.321
+    },
+    "tengine_d15_after_vs_llama_nondraft": {
+      "1gpu": 3.815,
+      "2gpu": 5.716
+    }
+  }
+}

@@ -48,6 +48,9 @@ void Engine::Impl::start() {
         was.zero = std::clamp(atoi(e), 0, WZ_TOK);
         if (const char* q = strchr(e, ',')) { zero_rt = (atoi(q + 1) & WZ_SPLIT) | std::min(atoi(q + 1) & (WZ_SPLIT - 1), 4); if ((q = strchr(q + 1, ','))) { zero_ga = (int)strtol(q + 1, nullptr, 16); if ((q = strchr(q + 1, ','))) { zero_lo = atoi(q + 1); if ((q = strchr(q + 1, ','))) zero_hi = atoi(q + 1); } } }
     }
+#ifdef QE_SM75_PORT
+    was.zero = 0;   // T-Engine sm_75: k_winzero needs ~99 KiB smem; keep window-zero on k_attention (A_S=2)
+#endif
     const char* k4 = getenv("GLIMMER_KP4");
     was.kp4 = !(k4 && !strcmp(k4, "0")), was.pick = pick_of(ng);
     auto num = [](const char* e, int v) { return e ? atoi(e) : v; };
@@ -342,7 +345,11 @@ std::vector<Gpu> gpus(const std::vector<int>& asked, int& present) {
         size_t fr = 0, tot = 0;
         if (d >= 0 && d < present && cudaGetDeviceProperties(&pr, d) == cudaSuccess) {
             g.arch = pr.major * 10 + pr.minor, g.sms = pr.multiProcessorCount;
+#ifdef QE_SM75_PORT
+            g.ok = g.arch >= 75 && cudaSetDevice(d) == cudaSuccess && cudaMemGetInfo(&fr, &tot) == cudaSuccess;
+#else
             g.ok = g.arch < 86 || (cudaSetDevice(d) == cudaSuccess && cudaMemGetInfo(&fr, &tot) == cudaSuccess);
+#endif
             g.free = (double)fr;
         }
         v.push_back(g);

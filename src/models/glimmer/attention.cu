@@ -26,7 +26,7 @@ template <bool DEC> static void launch_zero(cudaStream_t st, int dev, int sms, c
     ck(cudaGetLastError());
 }
 
-void att_launch(cudaStream_t st, int dev, int sms, const AttP& a, bool global, bool dec, int keys) {
+static void att_launch_body(cudaStream_t st, int dev, int sms, const AttP& a, bool global, bool dec, int keys) {
     if (global && a.d.nq && a.d.nh != 16) throw std::runtime_error("attention: a global layer with other than 16 query heads a K/V head");   // rows of a tile are one token
     const bool gin = a.gate_in;                              // several cards: never in decode form
     if (gin && a.gate_tiles) {                               // few rows: without fronts
@@ -37,6 +37,14 @@ void att_launch(cudaStream_t st, int dev, int sms, const AttP& a, bool global, b
     else if (global) { if (gin) launch<true, false, true, KEYS_ALL>(st, dev, sms, a); else if (dec) launch<true, true, false, KEYS_ALL>(st, dev, sms, a); else launch<true, false, false, KEYS_ALL>(st, dev, sms, a); }
     else if (a.zero) { if (dec && !gin) launch_zero<true>(st, dev, sms, a); else launch_zero<false>(st, dev, sms, a); }
     else { if (gin) launch<false, false, true, KEYS_ALL>(st, dev, sms, a); else if (dec) launch<false, true, false, KEYS_ALL>(st, dev, sms, a); else launch<false, false, false, KEYS_ALL>(st, dev, sms, a); }
+}
+
+void att_launch(cudaStream_t st, int dev, int sms, const AttP& a, bool global, bool dec, int keys) {
+    AttP b = a;
+#ifdef QE_SM75_PORT
+    b.zero = nullptr;   // Turing sm_75: k_winzero requests ~99 KiB smem; official fallback k_attention (A_S=2) handles it
+#endif
+    att_launch_body(st, dev, sms, b, global, dec, keys);
 }
 
 }  // namespace gl
