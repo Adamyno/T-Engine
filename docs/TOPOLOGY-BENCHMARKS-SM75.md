@@ -93,3 +93,32 @@ Protocol: exact `.ids` prompts `hu_moe` (154.8 class), `hu_math`, `code_py`, `hu
 | Hybrid pp_prefill (vis=1,2,0, FLASH_PAR=pp_prefill, TP=2 on NVLink 1,2) | 153.62 | 154.3 / 154.3 / 145.6 / 152.9 | 239.05 | 204.3 / 283.6 / 273.8 / 139.9 | 0.99× / 0.92× |
 
 `pptp` layout (`vis=1,2,0`, `FLASH_PAR=pptp`, `MAP=0,1|2`) uses its own pipeline decode loop: non-draft pipeline decode 132.47 t/s (132.3 / 129.8 / 133.8 / 132.6); batched pipeline loop with MTP drafts 182.80 t/s (167.4 / 198.2 / 205.1 / 117.0) — not qfn DFlash2, so reported separately and excluded from the DFlash2 bar chart.
+
+---
+
+## Matched T-Engine vs DmtryJS Qwen4 cross-port test (identical `.ids` token IDs)
+
+![T-Engine vs DmtryJS matched speed](media/charts/topo_04_tengine_vs_dmtry_qwen4.png)
+
+Non-draft `k=0`: symmetric 3 fresh-process runs per prompt after 1 warmup (`gen=192`, `ctx=32768`, step-median t/s median of 3). DFlash2 `k=4`: `gen=256`, 2 runs median after warmup (device-loop `t/s`). Both ports receive byte-identical `.ids` prompt token files on `A-KF`. Raw JSONs: `docs/tengine/results/qwen4_k0_warm_confirm_symmetric.json` and `docs/tengine/results/qwen4_dmtry_matched_crossbenchmark.json` (issue `#2`).
+
+### Non-draft k=0
+
+| Topology | Port | k=0 median (t/s) | Per prompt (hu_moe / hu_math / code_py / hu_nothink) | T-Engine advantage |
+|---|---|---:|---|---|
+| NVLink pair (1,2) | T-Engine | 155.16 | 155.5 / 155.3 / 155.0 / 154.8 | **1.20× (+19.9%)** |
+| NVLink pair (1,2) | DmtryJS | 129.45 | 129.5 / 129.7 / 129.4 / 129.2 | reference |
+| PCIe-only pair (0,1) | T-Engine | 146.74 | 146.8 / 146.8 / 146.6 / 146.4 | **1.19× (+18.7%)** |
+| PCIe-only pair (0,1) | DmtryJS | 123.61 | 123.6 / 123.8 / 123.6 / 123.6 | reference |
+
+### DFlash2 k=4 (t/s, tok/step, verify steps/s)
+
+| Topology | Port & flags | Median t/s | t/s per prompt | tok/step per prompt | steps/s per prompt |
+|---|---|---:|---|---|---|
+| NVLink (1,2) | T-Engine (PFB=1, W4M1=1) | 260.80 | 227.3 / 294.3 / 313.2 / 141.6 | 2.26 / 3.23 / 3.37 / 1.31 | 100.6 / 91.1 / 92.9 / 108.1 |
+| NVLink (1,2) | DmtryJS (H16 default) | 219.30 | 173.3 / 265.2 / 283.3 / 111.8 | 2.12 / 3.55 / 3.81 / 1.27 | 81.8 / 74.7 / 74.4 / 88.1 |
+| NVLink (1,2) | DmtryJS (FLASH_HEAD4R=0) | 223.80 | 187.7 / 259.9 / 312.1 / 126.2 | 2.12 / 3.23 / 3.92 / 1.32 | 88.5 / 80.5 / 79.6 / 95.6 |
+| PCIe-only (0,1) | T-Engine (PFB=1, W4M1=1) | 242.85 | 210.8 / 274.9 / 291.0 / 130.2 | 2.26 / 3.20 / 3.37 / 1.29 | 93.3 / 85.9 / 86.3 / 101.0 |
+| PCIe-only (0,1) | DmtryJS (H16 default) | 197.78 | 165.1 / 230.5 / 270.0 / 103.5 | 2.12 / 3.19 / 3.81 / 1.24 | 77.8 / 72.3 / 70.9 / 83.5 |
+
+Greedy outputs diverge between ports early on near-tie logits (rounding order differences), so `tokens/step` varies per trajectory. T-Engine's verify-step rate (`steps/s`) is higher on every prompt (median `96.76` vs `78.25` steps/s on NVLink = `1.24×`, and `89.81` vs `75.06` on PCIe = `1.20×`).
