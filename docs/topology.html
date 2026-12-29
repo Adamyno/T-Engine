@@ -126,7 +126,25 @@
       <li><b>PCIe lane width matters for host-staging:</b> forcing <code>QE_P2P=0</code> on the NVLink cards (<code>1,2</code> where GPU2 is <code>x8</code>) gives <b>198.5 t/s</b> DFlash-2, whereas the <code>x16+x16</code> PCIe pair (<code>0,1</code>) gets <b>228.6 t/s</b> over the same kind of host memory.</li>
     </ul>
 
-    <h2>3. Qwen4-35B-A3B (MoE, ~3B active) — 4K prefill, hybrid decode &amp; exactness</h2>
+    
+    <h2 id="muse-dmtry-cross">Muse Glimmer 30B: T-Engine vs DmtryJS port — cross-benchmark on P5 prompts</h2>
+    <p style="color:var(--muted);font-size:13px;">DENSE ~30B active parameters — do not compare with Qwen4 MoE t/s. Same official Meta INT4 QAT weights and same INT4 DFlash-2 assistant on our RTX 2080 Ti <code>sm_75</code> cards. DmtryJS Muse port built from source snapshot <code>ba7cad9a0e</code> with <code>.sm_75.cubin</code> only (build <code>rc=0</code>, all runs <code>rc=0</code>). Protocol: P5 (<code>gen=256</code>, <code>temp=0</code> greedy, 1 warmup per mode per topology + 2 measured runs per prompt, per-prompt values shown). Per-prompt columns follow <b>code_py / hu_math / hu_nothink</b>. Raw JSON: <a href="tengine/results/muse_dmtry_cross_sm75.json">muse_dmtry_cross_sm75.json</a>. Issue: <a href="https://github.com/Adamyno/T-Engine/issues/3">#3</a>.</p>
+    <img src="media/charts/topo_05_muse_dmtry_cross.png" alt="Muse T-Engine vs DmtryJS" style="width:100%;max-width:1150px;border-radius:10px;border:1px solid var(--border);margin:10px 0;">
+    <div style="overflow-x:auto;">
+    <table style="font-size:12.5px;table-layout:auto;">
+      <thead><tr><th>Topology</th><th>Port</th><th class="num">d0 median (t/s)</th><th class="num">d0 per prompt</th><th class="num">d15 median (t/s)</th><th class="num">d15 per prompt</th></tr></thead>
+      <tbody><tr><td style="white-space:nowrap;"><b>NVLink pair (1,2)</b></td><td><b>T-Engine</b></td><td class="num"><b>65.1</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">64.6 / 65.1 / 65.1</td><td class="num"><b>278.9</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">339.4 / 278.9 / 117.0</td></tr><tr><td style="white-space:nowrap;">NVLink pair (1,2)</td><td>DmtryJS</td><td class="num"><b>65.7</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">65.7 / 65.8 / 65.7</td><td class="num"><b>283.1</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">320.4 / 283.1 / 124.9</td></tr><tr><td style="white-space:nowrap;"><b>PCIe-only pair (0,1)</b></td><td><b>T-Engine</b></td><td class="num"><b>65.0</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">64.6 / 65.1 / 65.0</td><td class="num"><b>228.6</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">278.2 / 228.6 / 95.6</td></tr><tr><td style="white-space:nowrap;">PCIe-only pair (0,1)</td><td>DmtryJS</td><td class="num"><b>65.7</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">65.4 / 65.7 / 65.8</td><td class="num"><b>248.2</b></td><td class="num" style="font-size:11.5px;white-space:nowrap;">276.2 / 248.2 / 112.0</td></tr></tbody>
+    </table>
+    </div>
+    <ul style="font-size:13.5px;line-height:1.55;">
+      <li><b>Exactness holds across ports too:</b> non-draft <code>d0</code> greedy token IDs are <b>256/256 identical</b> between T-Engine and DmtryJS Muse on all 3 prompts and both topologies. With <code>d15</code> drafts the greedy token sequences also agree (common prefix 256–258 tokens; only last-step draft window overshoot varies by 1–3 tokens, producing 256 vs 257–260 output counts at the stopping boundary).</li>
+      <li><b>Non-draft is practically tied</b> (Dmtry ~1% higher: 65.7 vs 65.1 NVLink, 65.7 vs 65.0 PCIe). Both ports confirm Muse non-draft is insensitive to NVLink vs host-staged PCIe (~65 t/s everywhere).</li>
+      <li><b>DFlash-2 d15 on NVLink is a near tie</b> in median (278.9 vs 283.05): T-Engine leads on <code>code_py</code> (339.4 vs 320.35), Dmtry leads slightly on <code>hu_math</code> (278.9 vs 283.05) and prose <code>hu_nothink</code> (117.0 vs 124.9).</li>
+      <li><b>DFlash-2 d15 on PCIe-only host-staging favors DmtryJS</b> (228.6 vs 248.2 median, +8.6%): per prompt 278.2 / 228.6 / 95.6 vs 276.25 / 248.2 / 112.05. That is a concrete optimization lead for our host-staged exchange path — tracked in follow-up issue <a href="https://github.com/Adamyno/T-Engine/issues/13">#13</a> (compare host-staged exchange scheduling / overlap against Dmtry's <code>exchange_cards.h</code>).</li>
+    </ul>
+
+
+<h2>3. Qwen4-35B-A3B (MoE, ~3B active) — 4K prefill, hybrid decode &amp; exactness</h2>
     <p>Same <code>4,096</code>-token prompt on every topology (<code>k=0</code>, <code>gen=32</code>, <code>FLASH_MOE_DN_FX=1</code>). All 5 layouts ran to completion (<code>rc=0</code>).</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Topology</th><th class="num">4K prefill (t/s)</th><th class="num">Non-draft decode after 4K (t/s)</th><th>Interpretation</th></tr></thead>

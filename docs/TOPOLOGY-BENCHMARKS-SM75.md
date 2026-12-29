@@ -122,3 +122,16 @@ Non-draft `k=0`: symmetric 3 fresh-process runs per prompt after 1 warmup (`gen=
 | PCIe-only (0,1) | DmtryJS (H16 default) | 197.78 | 165.1 / 230.5 / 270.0 / 103.5 | 2.12 / 3.19 / 3.81 / 1.24 | 77.8 / 72.3 / 70.9 / 83.5 |
 
 Greedy outputs diverge between ports early on near-tie logits (rounding order differences), so `tokens/step` varies per trajectory. T-Engine's verify-step rate (`steps/s`) is higher on every prompt (median `96.76` vs `78.25` steps/s on NVLink = `1.24×`, and `89.81` vs `75.06` on PCIe = `1.20×`).
+
+---
+
+## Muse Glimmer 30B: T-Engine vs DmtryJS port (P5 protocol)
+
+DENSE ~30B active — do not compare with Qwen4 MoE t/s. Same INT4 QAT + INT4 DFlash-2 assistant, `gen=256`, `temp=0` greedy, identical prompt IDs (`code_py / hu_math / hu_nothink` order below). `d0` token IDs are 256/256 identical between ports; `d15` greedy sequences match on common prefix 256–258 tokens. Raw JSON: `docs/tengine/results/muse_dmtry_cross_sm75.json` (issue `#3`). Follow-up optimization idea on PCIe host-staged `d15`: issue `#13`.
+
+| Topology | Port | d0 median (t/s) | d0 per prompt | d15 median (t/s) | d15 per prompt |
+|---|---|---:|---|---:|---|
+| NVLink pair (1,2) | T-Engine | 65.1 | 64.6 / 65.1 / 65.1 | 278.9 | 339.4 / 278.9 / 117.0 |
+| NVLink pair (1,2) | DmtryJS | 65.7 | 65.7 / 65.8 / 65.7 | 283.1 | 320.4 / 283.1 / 124.9 |
+| PCIe-only pair (0,1) | T-Engine | 65.0 | 64.6 / 65.1 / 65.0 | 228.6 | 278.2 / 228.6 / 95.6 |
+| PCIe-only pair (0,1) | DmtryJS | 65.7 | 65.4 / 65.7 / 65.8 | 248.2 | 276.2 / 248.2 / 112.0 |
