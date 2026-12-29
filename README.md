@@ -101,7 +101,7 @@ Community `sm_75` port integrated from `DmtryJS/QEngine` with original authorshi
 - GPU unit tests **verified passing on our RTX 2080 Ti (`sm_75`)** (2026-12-29): `tests/mistral5_sm75_compat_unit.cu` (`matrix products (fp16, bf16, u8s8, s8s8): OK`, `cp16 copies: OK`) and `tests/cuda_compat_unit.cu` (`mismatches 0`, `cp8/cp16 copies: OK`). Compile & run on an `sm_75` card:
   - `nvcc -O2 -std=c++20 -gencode arch=compute_75,code=sm_75 -I src/models/mistral5 tests/mistral5_sm75_compat_unit.cu -o build/m5_unit && build/m5_unit`
   - `nvcc -O2 -std=c++20 -arch=sm_75 -I src tests/cuda_compat_unit.cu -o build/cc_unit && build/cc_unit`
-- Reference `DmtryJS` speed on 2× CMP 50 HX (no P2P, `M5_MTP=0`): **~121 t/s** engine decode (`~105 t/s` server) — *measured by `DmtryJS` on CMP 50 HX, not on our cards*. Our RTX 2080 Ti NVLink (`1,2`) / PCIe-only (`0,1`) / 3-card (`0,1,2`, `1,2,0`) topology numbers for this port and Qwen4/Muse are being measured and added next. On 3×22 GB (`66 GB` VRAM) the `59 GiB` checkpoint fits fully on the GPUs (`NG=3`, `ARCHS=75 NG=3 bash src/models/mistral5/build.sh`); on 2×22 GB (`NG=2`) the least-used experts stay in host RAM automatically.
+- Reference `DmtryJS` speed on 2× CMP 50 HX (no P2P, `M5_MTP=0`): **~121 t/s** engine decode (`~105 t/s` server) — *measured by `DmtryJS` on CMP 50 HX, not on our cards*. **Measured on our RTX 2080 Ti (`sm_75`):** even a **single 22 GB card** runs it (`NG=1` mode with host-RAM K/V and an AVX-512 CPU expert lane) at **~52.2–54.9 t/s CLI non-draft** and **~50–61 t/s HTTP engine decode** (greedy MTP bit-identical on 128/128 tokens on both prompts); **3 cards** fit all experts in VRAM (`cold=0`) and reach **~259.5 t/s CLI non-draft**, **~315–326 t/s CLI MTP depth-3** and **231–242 t/s HTTP engine decode**; **2 cards** (~41% experts in host RAM) hit **142.8 / 118.8 t/s** on PCIe `0,1` vs **125.7 / 103.6 t/s** on NVLink `1,2` (host-expert streaming bottlenecked by `GPU2` PCIe `x8`; use `MTP=0` on 2 cards where host-expert MTP slows down). Full tables: [Mistral sm_75 benchmarks](docs/MISTRAL5-SM75-BENCHMARKS.md) · [live Topology page](https://adamyno.github.io/T-Engine/topology.html#mistral5-sm75). On 3x22 GB (`66 GB` VRAM) the ~59 GiB checkpoint fits fully on the GPUs (`NG=3`, `ARCHS=75 NG=3 bash src/models/mistral5/build.sh`); on 2x22 GB (`NG=2`) and 1x22 GB (`NG=1`) the remaining experts and K/V are served from host RAM / CPU expert lane automatically.
 
 Full build & run instructions: [docs/models/mistral-5-nano.md](docs/models/mistral-5-nano.md#turing-sm_75-community-port-via-dmtryjs) · Attribution: [docs/THIRD-PARTY-CREDITS.md](docs/THIRD-PARTY-CREDITS.md).
 
@@ -217,24 +217,24 @@ Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno
 
 | Issue | Task | Track / Milestone | Status |
 |---|---|---|---|
-| [#1](https://github.com/Adamyno/T-Engine/issues/1) | [Qwen4] Canonical non-draft & DFlash2 speed matrix across 5 topologies + 1-GPU anchor | M1 | 🟡 In progress |
-| [#2](https://github.com/Adamyno/T-Engine/issues/2) | [Qwen4] Matched T-Engine vs DmtryJS cross-port benchmark on identical token IDs | M1 | 🟡 In progress |
-| [#3](https://github.com/Adamyno/T-Engine/issues/3) | [Muse] DmtryJS glimmer sm_75 port cross-benchmark vs T-Engine Muse on NVLink and PCIe | M1 | ⚪ Queued |
-| [#4](https://github.com/Adamyno/T-Engine/issues/4) | [Mistral 5] Mistral 5 Nano (mistral5) sm_75 GPU & HTTP validation on 2 and 3 cards | M1 | 🟡 In progress |
+| [#1](https://github.com/Adamyno/T-Engine/issues/1) | [Qwen4] Canonical non-draft & DFlash2 speed matrix across 5 topologies + 1-GPU anchor | M1 | ✅ Done (closed) |
+| [#2](https://github.com/Adamyno/T-Engine/issues/2) | [Qwen4] Matched T-Engine vs DmtryJS cross-port benchmark on identical token IDs | M1 | ✅ Done (closed) |
+| [#3](https://github.com/Adamyno/T-Engine/issues/3) | [Muse] DmtryJS glimmer sm_75 port cross-benchmark vs T-Engine Muse on NVLink and PCIe | M1 | ✅ Done (closed) |
+| [#4](https://github.com/Adamyno/T-Engine/issues/4) | [Mistral 5] Mistral 5 Nano (mistral5) sm_75 GPU & HTTP validation on 2 and 3 cards | M1 | ✅ Done (closed) |
 | [#5](https://github.com/Adamyno/T-Engine/issues/5) | [Quality] Qwen4 & Muse quant-quality matrix: KL/Top-1, pure MTP speed, long-context 32K–128K+ and packs | M1 | ⚪ Queued |
-| [#6](https://github.com/Adamyno/T-Engine/issues/6) | [Storage] Disk budget audit and cleanup plan — gated on 'fullos' + explicit owner approval | M1 | ⚪ Queued |
+| [#6](https://github.com/Adamyno/T-Engine/issues/6) | [Storage] Disk budget audit and cleanup plan — gated on full benchmark readiness and explicit owner approval | M1 | ⚪ Queued |
 | [#8](https://github.com/Adamyno/T-Engine/issues/8) | [llama-swap] Production tuning and monitoring of T-Engine models in llama-swap (SIGHUP reload only) | M1 | ⚪ Queued |
 | [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | ⚪ Queued |
 | [#11](https://github.com/Adamyno/T-Engine/issues/11) | [Upstream] Selective QEngine 2.7.2 integration for qfn, glimmer and server (preserve sm_75 guards and DmtryJS mistral5) | M1 | ⚪ Queued |
 | [#12](https://github.com/Adamyno/T-Engine/issues/12) | [Baselines] Fair Strata Turing benchmarks: native Qwen4 DFlash2 on sm_75 and Turing/NVLink opt-in flags | M1 | ⚪ Queued |
 | [#13](https://github.com/Adamyno/T-Engine/issues/13) | [Muse] Study DmtryJS host-staged exchange path for PCIe-only DFlash-2 d15 (+8.6% measured over T-Engine) | M1 | ⚪ Queued |
-| [#15](https://github.com/Adamyno/T-Engine/issues/15) | [Következő modellek] Nagyobb Mistral jelöltek Turingon — méretek, architektúra-egyezés és port/llama.cpp útvonal | Következő modellek | ⚪ Queued |
-| [#16](https://github.com/Adamyno/T-Engine/issues/16) | [Hy4.1-Flash] Turing (sm_75) teszt és DFly2.1 speculatív mérés — Strata sm_75 útvonal | Következő modellek | ⚪ Queued |
-| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek-V4.1-Flash-1214] dsv4 sm_75 audit, kernel gap analysis and GGUF/Strata capacity plan | Nagy ágyúk | ⚪ Queued |
-| [#17](https://github.com/Adamyno/T-Engine/issues/17) | [Nagy ágyúk] GLM-5.4 / GLM-5.3-Flash Turing (sm_75) megvalósíthatóság, RAM/disk keret és port-terv | Nagy ágyúk | ⚪ Queued |
-| [#14](https://github.com/Adamyno/T-Engine/issues/14) | [Mistral 5 — PARKED] Későbbi finomhangolás és kernel-optimalizálás folytatása (motor már bizonyítottan működik) | ⏸️ PARKED | ⏸️ Parked (félretéve) |
+| [#15](https://github.com/Adamyno/T-Engine/issues/15) | [Next models] NemoChonk-Flash-422B-A24B-Preview (422B / 24.1B active MoE) on Turing — llama.cpp sm_75 route and RAM/disk plan | Next models | ⚪ Queued |
+| [#16](https://github.com/Adamyno/T-Engine/issues/16) | [Hy4.1-Flash] Turing (sm_75) benchmark and DFly2.1 speculative test via Strata sm_75 path | Next models | ⚪ Queued |
+| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek-V4.1-Flash-1214] dsv4 sm_75 audit, kernel gap analysis and GGUF/Strata capacity plan | Big models | ⚪ Queued |
+| [#17](https://github.com/Adamyno/T-Engine/issues/17) | [Big models] GLM-5.4 / GLM-5.3-Flash feasibility on Turing (sm_75): RAM/disk budget and port plan | Big models | ⚪ Queued |
+| [#14](https://github.com/Adamyno/T-Engine/issues/14) | [Mistral 5 — PARKED] Deferred fine-tuning and kernel optimizations (engine already proven usable) | PARKED | ⏸️ Parked (deferred) |
 
-**Current order (2026-12-29):** finish M1 (Qwen4 & Muse *fullos*, `2.7.2`, Strata Turing baselines) → next mid-size target (**larger Mistral** or **Hy4.1**) → **big guns** (**GLM-5.4**, **DeepSeek-V4.1-Flash-1214**). Mistral 5 Nano's engine is already proven usable; its further fine-tuning is **parked** (`parked` label / PARKED milestone) and will resume later. Storage cleanup is never done before *fullos* + explicit owner approval (see [#6](https://github.com/Adamyno/T-Engine/issues/6)).
+**Current priority order:** finish M1 (Qwen4 & Muse full benchmark readiness, `2.7.2`, Strata Turing baselines) → next mid-size target (**NemoChonk-Flash 422B-A24B** [#15](https://github.com/Adamyno/T-Engine/issues/15) or **Hy4.1** [#16](https://github.com/Adamyno/T-Engine/issues/16)) → **big models** (**GLM-5.4** [#17](https://github.com/Adamyno/T-Engine/issues/17), **DeepSeek-V4.1-Flash-1214** [#7](https://github.com/Adamyno/T-Engine/issues/7)). Mistral 5 Nano's engine is already proven usable on 1, 2 and 3 cards; its further fine-tuning is **parked** (`parked` label / PARKED milestone, [#14](https://github.com/Adamyno/T-Engine/issues/14)). Existing models are never deleted before full benchmark readiness plus explicit owner approval ([#6](https://github.com/Adamyno/T-Engine/issues/6)); temporary model weights may use the dedicated bad-sector-avoiding scratch disk (`sdd`), never network shares.
 
 ---
 

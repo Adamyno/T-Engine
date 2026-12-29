@@ -182,7 +182,23 @@
 
     
     <h2 id="mistral5-sm75">Mistral 5 Nano (NemoChonk 95B-A7B, MoE ~7B active) on Turing — measured CLI and HTTP</h2>
-    <p style="color:var(--muted);font-size:13px;">Community <code>mistral5</code> port integrated from <a href="https://github.com/DmtryJS/QEngine">DmtryJS/QEngine</a> (authorship preserved; <code>sm_75</code> unit tests pass, binaries <code>.sm_75.cubin</code>-only). Official consolidated safetensors <code>63.33 GB</code> (license: Mistral 5 Ecosystem Open-Weight License). CLI: <code>m5_run</code>, <code>kv=split</code>, greedy <code>temp=0</code>, <code>gen=128</code>, 2 runs per prompt (<code>code_py</code> 43 tok / <code>hu_math</code> 82 tok prompts — small gray sub-numbers are r1 / r2). Weights remain on NVMe, zero model files deleted. Full report: <a href="MISTRAL5-SM75-BENCHMARKS.md">MISTRAL5-SM75-BENCHMARKS.md</a> · Raw JSON: <a href="tengine/results/mistral5_2card_3card_sm75.json">mistral5_2card_3card_sm75.json</a> · Issue <a href="https://github.com/Adamyno/T-Engine/issues/4">#4</a>. Further Mistral fine-tuning is parked in <a href="https://github.com/Adamyno/T-Engine/issues/14">#14</a> (engine is already usable).</p>
+
+    <h3 style="margin-top:18px;">Also verified on a <b>single</b> 22 GB card (1-card NG=1 mode)</h3>
+    <p style="font-size:13px;color:var(--muted);">Mistral 5 Nano runs on <b>one RTX 2080 Ti 22 GB</b> (Linux-only <code>NG=1</code> <code>.sm_75.cubin</code> build, <code>GPU1</code> PCIe x16, <code>--kv ram</code> — K/V in host RAM). Expert placement puts 8,190 expert slots on the card (12.75 GiB) mirrored in 44.83 GiB pinned host RAM, with a <b>16-thread AVX-512 CPU expert lane</b> computing host-resident experts in place — so only 4.8–7.4% of routed expert halves per row are read from host RAM into VRAM per decode step. Greedy CLI <code>mtp=3</code> matches <code>mtp=0</code> on <b>128/128 token IDs on both prompts</b>.</p>
+    <img src="media/charts/topo_07_mistral5_1card_sm75.png" alt="Mistral 5 1-card NG=1 and 1-3 card scaling" style="width:100%;max-width:1150px;border-radius:10px;border:1px solid var(--border);margin:10px 0;">
+    <div style="overflow-x:auto;">
+    <table style="font-size:12.5px;table-layout:auto;">
+      <thead><tr><th>1-card mode (NG=1)</th><th class="num">code_py t/s</th><th class="num">hu_math t/s</th><th class="num">tok/step</th><th>Greedy parity</th></tr></thead>
+      <tbody>
+        <tr><td>CLI non-draft (<code>mtp=0</code>)</td><td class="num"><b>54.9</b> (54.8 / 55.0)</td><td class="num"><b>52.25</b> (52.4 / 52.1)</td><td class="num">1.00</td><td>Baseline</td></tr>
+        <tr><td>CLI MTP (<code>mtp=3</code>)</td><td class="num"><b>56.45</b> (56.3 / 56.6)</td><td class="num"><b>57.4</b> (57.5 / 57.3)</td><td class="num">2.13</td><td><b>128/128 token IDs identical</b></td></tr>
+        <tr><td>HTTP chat (<code>mtp-k=0</code>, engine gen t/s)</td><td class="num"><b>49.6</b> (wall 45.77)</td><td class="num"><b>51.0</b> (wall 47.54)</td><td class="num">—</td><td>Correct code &amp; correct math (24 km)</td></tr>
+        <tr><td>HTTP chat (<code>mtp-k=3</code>, engine gen t/s)</td><td class="num"><b>61.3</b> (wall 55.60)</td><td class="num"><b>56.4</b> (wall 52.11)</td><td class="num">—</td><td>Identical greedy text to mtp-k=0</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p style="color:var(--muted);font-size:13px;">Community <code>mistral5</code> port integrated from <a href="https://github.com/DmtryJS/QEngine">DmtryJS/QEngine</a> (authorship preserved; <code>sm_75</code> unit tests pass, binaries <code>.sm_75.cubin</code>-only). Official consolidated safetensors <code>63.33 GB</code> (license: Mistral 5 Ecosystem Open-Weight License). CLI: <code>m5_run</code>, <code>kv=split</code>, greedy <code>temp=0</code>, <code>gen=128</code>, 2 runs per prompt (<code>code_py</code> 43 tok / <code>hu_math</code> 82 tok prompts — small gray sub-numbers are r1 / r2). Weights remain on NVMe, zero model files deleted. Full report: <a href="MISTRAL5-SM75-BENCHMARKS.md">MISTRAL5-SM75-BENCHMARKS.md</a> · Raw JSON: <a href="tengine/results/mistral5_2card_3card_sm75.json">mistral5_2card_3card_sm75.json</a> · Issue <a href="https://github.com/Adamyno/T-Engine/issues/4">#4</a>. Mistral runs on 1, 2 and 3 cards. Further Mistral fine-tuning is parked in <a href="https://github.com/Adamyno/T-Engine/issues/14">#14</a> (engine is already usable).</p>
     <img src="media/charts/topo_06_mistral5_sm75_cli.png" alt="Mistral 5 CLI sm_75" style="width:100%;max-width:1150px;border-radius:10px;border:1px solid var(--border);margin:10px 0;">
     <div style="overflow-x:auto;">
     <table style="font-size:12.5px;table-layout:auto;">

@@ -1,12 +1,57 @@
-# Mistral 5 Nano (`mistral5`) on Turing (`sm_75`) — measured results
+# Mistral 5 Nano (`mistral5`) on Turing (`sm_75`) — measured results (1, 2 and 3 cards)
 
 Measured on 2026-12-29 on 3× modded RTX 2080 Ti 22 GB (`sm_75`, NVLink only `GPU1↔GPU2`; `GPU0` no P2P; `GPU2` PCIe `x8`, `GPU0`/`GPU1` `x16`), i9-7980XE (18C/36T, AVX-512), 125.4 GiB RAM, CUDA 13.0, driver `580.196.11`.
 
-**Engine:** community `mistral5` port integrated into T-Engine from [`DmtryJS/QEngine`](https://github.com/DmtryJS/QEngine) with original authorship (`Dmtry Antonov`), `cuda_compat.cuh` and Turing unit tests passing (`matrix products: OK`, `cp16/cp8 copies: OK`, `mismatches 0`). Both `NG=2` and `NG=3` binaries built out-of-tree with `ARCHS=75` and verified `.sm_75.cubin` only (`cuobjdump`). Upstream 2-card and 3-card lines of `2.7.1` base preserved where applicable.
+**Engine:** community `mistral5` port integrated into T-Engine from [`DmtryJS/QEngine`](https://github.com/DmtryJS/QEngine) with original authorship (`Dmtry Antonov`), `cuda_compat.cuh` and Turing unit tests passing (`matrix products: OK`, `cp16/cp8 copies: OK`, `mismatches 0`). The `NG=1`, `NG=2` and `NG=3` binaries built out-of-tree with `ARCHS=75` and verified `.sm_75.cubin` only (`cuobjdump`). Upstream 2-card and 3-card lines of `2.7.1` base preserved where applicable.
 
 **Weights & license:** official [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) consolidated safetensors (`63.33 GB`, revision `8b1fcd46`), byte-size verified against HF. Weights license: **Mistral 5 Ecosystem Open-Weight License** (MIT-derived, attribution `2026 - Mistral`; separate commercial license for Model-as-a-Service or >$1B revenue).
 
 **Model density:** MoE, 95B total / ~7B active parameters — **never compare raw t/s with Muse Glimmer DENSE (~30B active)** and only cautiously with Qwen4 MoE (~3B active).
+
+---
+
+## 1-card (`NG=1`) — Mistral 5 Nano also runs on a single 22 GB Turing card
+
+Built out-of-tree with `ARCHS=75 NG=1` (`m5_run` verified `.sm_75.cubin` only via `cuobjdump`, clean `git status`, build `rc=0` in 453.5 s). Physical card: **`GPU1` (PCIe `x16`)** via `CUDA_VISIBLE_DEVICES=1`. All runs `--kv ram` (`M5_KV=ram`, K/V cache in host RAM — default on 1 card), **no `--cold` flag** (per engine documentation `M5_COLD` does nothing on one card; 1-card placement is automatic with the CPU expert lane). Greedy `temp=0`, `ctx=32768`, `gen=128`, 1 warmup + 2 measured runs per mode and prompt.
+
+### Why it reaches ~52–55 t/s on 1 card: CPU expert lane + mirrored host-RAM expert pool
+Startup telemetry from the engine itself explains the 1-card architecture:
+- **`8,190` expert slots live on the card (`12.75 GiB` VRAM, of `28,672` expert halves per 28 layers)**, and every one of those slots is mirrored in host RAM (`28,800` expert homes in **`44.83 GiB` pinned host RAM**; host RAM still had `~68.9 GiB` free after allocation).
+- **CPU expert lane runs host-resident experts directly on the processor instead of streaming all of them to the GPU:** `16` workers (`AVX2` prompt lane; step lane logs `AVX-512, 16 threads`, `~305–324 µs` per layer at `mtp=0` with `2.53–2.69` lane uses/layer).
+- **Actual host-to-GPU expert traffic per row is small:** `routing record` shows `w1` expert halves read from host RAM per row = **`13.4–20.6` of `280` (`4.8%–7.4%`)** at `mtp=0` (and `29.0` of `280` = `10.3%` at `mtp=3`). The processor lane absorbs the majority of off-card expert work.
+
+### CLI (`m5_run`) — greedy, `gen=128`
+
+| Prompt | Non-draft `mtp=0` (r1 / r2, t/s) | MTP `mtp=3` (r1 / r2, t/s) | Prefill `mtp=0` (r1 / r2, t/s) | `tok/step` (`mtp=3`) | Greedy exactness (`mtp=3` vs `mtp=0`) |
+|---|---:|---:|---:|---:|---|
+| `code_py` (43 ids) | `54.8 / 55.0` (median **54.9**) | `56.3 / 56.6` (median **56.45**) | `173 / 180` | `2.133` | **128 / 128 token IDs identical** |
+| `hu_math` (82 ids) | `52.4 / 52.1` (median **52.25**) | `57.5 / 57.3` (median **57.4**) | `261 / 259` | `2.133` | **128 / 128 token IDs identical** |
+
+On 1 card `mtp=3` improves CLI non-draft by **+2.8%** on `code_py` and **+9.9%** on `hu_math` — and is **lossless (128/128 greedy token IDs match `mtp=0` exactly on both prompts)**. The CLI MTP gain is modest because 4-row verification also increases CPU-lane work per step (`~542–556 µs/layer`, `6.19` lane uses/layer).
+
+### HTTP OpenAI chat (`server/run.sh`, `NG=1` library, `M5_KV=ram`)
+
+Both configurations became ready, answered both prompts with HTTP 200, and returned GPUs to `1 MiB` on shutdown. Server default thinking generated ~98 tokens (with `max_tokens=200` forced-close budget handling).
+
+| HTTP profile | `is_prime` code: engine gen t/s (wall t/s) | Hungarian math: engine gen t/s (wall t/s) | Output quality |
+|---|---:|---:|---|
+| `NG=1` `mtp-k=0` (`M5_MTP=0`) | **49.6** (45.77) | **51.0** (47.54) | Clean correct `is_prime` code; correct Hungarian math reaching `24 km` |
+| `NG=1` `mtp-k=3` (`M5_MTP=3`) | **61.3** (55.60) | **56.4** (52.11) | **Identical greedy answer text** to `mtp-k=0` on both prompts |
+
+On HTTP, `mtp-k=3` improves engine decode by **+23.6%** on code (49.6 → 61.3 t/s) and **+10.6%** on math (51.0 → 56.4 t/s), with lossless greedy answers.
+
+![Mistral 5 1-card NG=1 and 1-3 card scaling](media/charts/topo_07_mistral5_1card_sm75.png)
+
+### Non-draft (`mtp=0`) scaling across 1, 2 and 3 cards (identical `.ids` prompts, `gen=128`)
+
+| Cards | Topology | Host-resident expert placement | `code_py` non-draft t/s | `hu_math` non-draft t/s |
+|---|---|---|---:|---:|
+| **1 card** | `NG=1` on `GPU1` (`x16`), CPU lane + host mirror | K/V in host RAM; experts served via slots + CPU lane | **54.9** | **52.25** |
+| **2 cards** | `NG=2` on `(1,2)` NVLink pair (`GPU2` `x8`) | ~41% experts in host RAM (`213/512`) | **125.7** | **103.6** |
+| **2 cards** | `NG=2` on `(0,1)` PCIe-only (`x16+x16`) | ~41% experts in host RAM (`209/512`) | **142.8** | **118.8** |
+| **3 cards** | `NG=3` on `(1,2,0)` (`cold=0`) | **0 host experts — all in VRAM** | **259.55** | **259.1** |
+
+1→2 cards nearly **2.3×** non-draft throughput (and 2→3 cards another **~1.8–2.2×** once all experts fit in VRAM at `cold=0`). Raw JSON: [`mistral5_1card_sm75.json`](tengine/results/mistral5_1card_sm75.json).
 
 ---
 
