@@ -8,7 +8,7 @@
 <p align="center"><a href="https://adamyno.github.io/T-Engine/"><strong>🌐 Project Website, Documentation &amp; Live Benchmarks → adamyno.github.io/T-Engine</strong></a></p>
 
 <p align="center">
-  <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="#models">Models</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quant-quality">Quant Quality</a> · <a href="#hardware">Hardware</a> · <a href="docs/SM75-PORTING.md">sm_75 Porting</a> · <a href="#support">Support</a>
+  <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="https://github.com/Adamyno/T-Engine/issues/10">📋 Roadmap &amp; Tasks</a> · <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="#models">Models</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quant-quality">Quant Quality</a> · <a href="#hardware">Hardware</a> · <a href="docs/SM75-PORTING.md">sm_75 Porting</a> · <a href="#support">Support</a>
 </p>
 
 <p align="center">
@@ -213,7 +213,27 @@ Full protocol (reference logits caching, FP64 KL, bootstrap 95% CIs, deduplicate
 - **`cp.async` and `mbarrier` emulation:** synchronous 16-byte copies with proper fences, and software parity-tracked shared barriers with warp-aggregated `+32` arrivals (fixes an `O(TH²)` CAS storm that stretched warmup from ~4.5 s to ~110 s).
 - **Volta/Turing ITS correctness:** adding `__syncwarp()` before lane-0 barrier arrivals eliminated late greedy divergence (~pos 290) and `>2048` context logit mismatches on Muse **at zero throughput cost**.
 
-Read the engineering notes: [docs/SM75-PORTING.md](docs/SM75-PORTING.md) · Interactive page: `docs/porting.html` (served at `https://adamyno.github.io/T-Engine/porting.html`).
+Read the engineering notes: [docs/SM75-PORTING.md](docs/SM75-PORTING.md) · Interactive pages: [porting.html](https://adamyno.github.io/T-Engine/porting.html) · [topology.html](https://adamyno.github.io/T-Engine/topology.html).
+
+---
+
+## 📋 Roadmap & open tasks (live on GitHub)
+
+Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno/T-Engine/issues/10)**, the **[Milestones progress bars](https://github.com/Adamyno/T-Engine/milestones)** (automatically update as issues close), or the **[open issues list](https://github.com/Adamyno/T-Engine/issues)** — every issue is assigned to `@Adamyno` with labels and acceptance criteria.
+
+| Issue | Task | Milestone | Status |
+|---|---|---|---|
+| [#1](https://github.com/Adamyno/T-Engine/issues/1) | [Qwen4] Canonical non-draft & DFlash2 speed matrix across 5 topologies + 1-GPU anchor | M1 | Running now |
+| [#2](https://github.com/Adamyno/T-Engine/issues/2) | [Qwen4] Matched T-Engine vs DmtryJS cross-port benchmark on identical token IDs | M1 | Running now |
+| [#3](https://github.com/Adamyno/T-Engine/issues/3) | [Muse] DmtryJS glimmer sm_75 port cross-benchmark vs T-Engine Muse on NVLink and PCIe | M1 | Queued / Planned |
+| [#4](https://github.com/Adamyno/T-Engine/issues/4) | [Mistral 5] Mistral 5 Nano (mistral5) sm_75 GPU & HTTP validation on 2 and 3 cards | M1 | Running now |
+| [#5](https://github.com/Adamyno/T-Engine/issues/5) | [Quality] Qwen4 & Muse quant-quality matrix: KL/Top-1, pure MTP speed, long-context 32K–128K+ and packs | M1 | Queued / Planned |
+| [#6](https://github.com/Adamyno/T-Engine/issues/6) | [Storage] Disk budget audit and cleanup plan — gated on 'fullos' + explicit owner approval | M1 | Queued / Planned |
+| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek] dsv4 sm_75 CPU-only compile audit, kernel gap analysis and RAM/VRAM capacity plan | M2 | Queued / Planned |
+| [#8](https://github.com/Adamyno/T-Engine/issues/8) | [llama-swap] Production tuning and monitoring of T-Engine models in llama-swap (SIGHUP reload only) | M1 | Queued / Planned |
+| [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | Queued / Planned |
+
+**Next milestone gate:** storage cleanup is only considered once Qwen4 and Muse are *fullos* and @Adamyno explicitly approves the cleanup list (see Storage issue above).
 
 ---
 
@@ -236,4 +256,4 @@ Building and benchmarking Turing kernels at 3 a.m. costs electricity, SSD endura
 - **Models:** [Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B) (`Qwen4-35B-A3B`, Apache-2.0) and [Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) (`Muse-Glimmer-1.5-30B`, Apache-2.0). Drafter credits: `RadixArk` (DFlash2 for Qwen4) and Meta (DFlash-2 for Muse Glimmer).
 - **Inspiration / baseline:** [Strata](https://github.com/Niko1221/Strata) — a strong, Turing-tuned comparison baseline and model-pack ecosystem.
 - **Community `sm_75` integration:** [DmtryJS/QEngine](https://github.com/DmtryJS/QEngine) (`Dmtry Antonov`, MIT) — Mistral 5 Nano `sm_75` port and shared `cuda_compat.cuh` layer; `rjohny55/QEngine` for prior compatibility-layer work. Full details in [docs/THIRD-PARTY-CREDITS.md](docs/THIRD-PARTY-CREDITS.md).
-- Port code & docs: MIT (see [`LICENSE`](LICENSE)). Converted model weights remain under Apache-2.0.
+- Port code & docs: MIT (see [`LICENSE`](LICENSE)). Model weights remain under their respective upstream licenses (Apache-2.0 for Qwen/Muse; Mistral 5 Ecosystem Open-Weight License for Mistral 5 Nano — see `docs/THIRD-PARTY-CREDITS.md`).
