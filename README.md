@@ -5,14 +5,12 @@
 <h3 align="center">Modern LLMs at full speed on 2018 Turing GPUs.</h3>
 <p align="center">RTX 2080 Ti 22 GB (sm_75) · NVLink · Qwen4 MoE &amp; Muse Glimmer Dense · CUDA 13</p>
 <p align="center"><a href="https://adamyno.github.io/T-Engine/"><strong>🌐 Project Website, Documentation &amp; Live Benchmarks → adamyno.github.io/T-Engine</strong></a></p>
-<p align="center"><a href="https://adamyno.github.io/T-Engine/"><strong>🌐 Project Website, Documentation &amp; Live Benchmarks → adamyno.github.io/T-Engine</strong></a></p>
 
 <p align="center">
-  <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="https://github.com/Adamyno/T-Engine/issues/10">📋 Roadmap &amp; Tasks</a> · <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="#models">Models</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quant-quality">Quant Quality</a> · <a href="#hardware">Hardware</a> · <a href="docs/SM75-PORTING.md">sm_75 Porting</a> · <a href="#support">Support</a>
+  <a href="https://adamyno.github.io/T-Engine/">🌐 Website</a> · <a href="https://adamyno.github.io/T-Engine/topology.html">Topology</a> · <a href="https://github.com/Adamyno/T-Engine/issues/10">📋 Roadmap &amp; Tasks</a> · <a href="#models">Models</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#quant-quality">Quant Quality</a> · <a href="#hardware">Hardware</a> · <a href="docs/SM75-PORTING.md">sm_75 Porting</a> · <a href="#support">Support</a>
 </p>
 
 <p align="center">
-  <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/Website-adamyno.github.io%2FT--Engine-2dd4bf?logo=githubpages&logoColor=white" alt="Project Website"></a>
   <a href="https://adamyno.github.io/T-Engine/"><img src="https://img.shields.io/badge/Website-adamyno.github.io%2FT--Engine-2dd4bf?logo=githubpages&logoColor=white" alt="Project Website"></a>
   <img src="https://img.shields.io/badge/arch-sm__75%20(Turing)-2dd4bf" alt="Architecture sm_75">
   <img src="https://img.shields.io/badge/GPUs-RTX%202080%20Ti%2022GB-76b900" alt="RTX 2080 Ti 22GB">
@@ -22,9 +20,7 @@
 
 <p align="center"><sub><b>English</b> · Prebuilt weights on Hugging Face · Benchmarks reproducible on physical Turing hardware</sub></p>
 
-> **What is T-Engine?** An independent `sm_75` (Turing) port and kernel optimization layer on top of [QEngine](https://github.com/bpx03/QEngine) (MIT, Krzysztof Jagus), bringing Qwen4 (`qfn`) and Muse Glimmer (`glimmer`) inference to RTX 2080 Ti 22 GB cards. Every change is guarded under `QE_SM75_PORT` / `__CUDA_ARCH__ < 800` so the upstream `sm_86+` paths stay untouched.
-
-> **Public source code:** this is an independent community fork of QEngine 2.7.1 for NVIDIA Turing (`sm_75`). Source code, build scripts, benchmark data and documentation are all in this repository under the MIT license. Upstream `sm_86+` code paths are unchanged.
+> **What is T-Engine?** An independent community fork of [QEngine 2.7.1](https://github.com/bpx03/QEngine) (MIT, Krzysztof Jagus) for NVIDIA Turing (`sm_75`) GPUs, bringing Qwen4 (`qfn`), Muse Glimmer (`glimmer`) and community engines (including Mistral 5 Nano via `DmtryJS`) to RTX 2080 Ti 22 GB cards. Source code, build scripts, benchmarks and docs are all MIT-licensed in this repository. Every Turing change is guarded under `QE_SM75_PORT` / `__CUDA_ARCH__ < 800`, so upstream `sm_86+` paths stay untouched.
 
 
 ## Build &amp; run from source (Turing `sm_75`)
@@ -94,8 +90,6 @@ Full details: [Full Muse benchmark report](docs/BENCHMARKS-MUSE.md)
 
 </details>
 
----
-
 
 <details>
 <summary><b>🆕 Mistral 5 Nano / NemoChonk Nano (MoE 95B / 7B active — <code>mistral5</code> engine, integrated from <a href="https://github.com/DmtryJS/QEngine">DmtryJS</a>)</b></summary>
@@ -113,7 +107,7 @@ Full build & run instructions: [docs/models/mistral-5-nano.md](docs/models/mistr
 
 </details>
 
-
+---
 ## Benchmarks
 
 > **🆕 Multi-GPU topology & community cross-benchmarks (NVLink `1,2` vs PCIe-only `0,1` vs 3-card `0,1,2` vs hybrid `pp_prefill`/`pptp`):** see the live page [Topology Benchmarks (`topology.html`)](https://adamyno.github.io/T-Engine/topology.html) and [`docs/TOPOLOGY-BENCHMARKS-SM75.md`](docs/TOPOLOGY-BENCHMARKS-SM75.md). Reproduce on your own rig with [`tools/tengine/bench_topology_sm75.py`](tools/tengine/bench_topology_sm75.py) (`--dry-run` supported, `sudo` not required). **Headline finding:** Muse non-draft is NVLink-independent (`65.0` PCIe vs `65.1` NVLink t/s), 3-card host-staging reaches `87.9` t/s non-draft, and Muse greedy outputs are bit-identical across all 4 tested interconnect layouts — while Qwen4 hybrid `pp_prefill` keeps NVLink-pair decode (`145 t/s`) but costs ~29% 4K prefill throughput.
@@ -223,17 +217,17 @@ Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno
 
 | Issue | Task | Milestone | Status |
 |---|---|---|---|
-| [#1](https://github.com/Adamyno/T-Engine/issues/1) | [Qwen4] Canonical non-draft & DFlash2 speed matrix across 5 topologies + 1-GPU anchor | M1 | Running now |
-| [#2](https://github.com/Adamyno/T-Engine/issues/2) | [Qwen4] Matched T-Engine vs DmtryJS cross-port benchmark on identical token IDs | M1 | Running now |
-| [#3](https://github.com/Adamyno/T-Engine/issues/3) | [Muse] DmtryJS glimmer sm_75 port cross-benchmark vs T-Engine Muse on NVLink and PCIe | M1 | Queued / Planned |
-| [#4](https://github.com/Adamyno/T-Engine/issues/4) | [Mistral 5] Mistral 5 Nano (mistral5) sm_75 GPU & HTTP validation on 2 and 3 cards | M1 | Running now |
-| [#5](https://github.com/Adamyno/T-Engine/issues/5) | [Quality] Qwen4 & Muse quant-quality matrix: KL/Top-1, pure MTP speed, long-context 32K–128K+ and packs | M1 | Queued / Planned |
-| [#6](https://github.com/Adamyno/T-Engine/issues/6) | [Storage] Disk budget audit and cleanup plan — gated on 'fullos' + explicit owner approval | M1 | Queued / Planned |
-| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek] dsv4 sm_75 CPU-only compile audit, kernel gap analysis and RAM/VRAM capacity plan | M2 | Queued / Planned |
-| [#8](https://github.com/Adamyno/T-Engine/issues/8) | [llama-swap] Production tuning and monitoring of T-Engine models in llama-swap (SIGHUP reload only) | M1 | Queued / Planned |
-| [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | Queued / Planned |
+| [#1](https://github.com/Adamyno/T-Engine/issues/1) | [Qwen4] Canonical non-draft & DFlash2 speed matrix across 5 topologies + 1-GPU anchor | M1 | 🟡 In progress |
+| [#2](https://github.com/Adamyno/T-Engine/issues/2) | [Qwen4] Matched T-Engine vs DmtryJS cross-port benchmark on identical token IDs | M1 | 🟡 In progress |
+| [#3](https://github.com/Adamyno/T-Engine/issues/3) | [Muse] DmtryJS glimmer sm_75 port cross-benchmark vs T-Engine Muse on NVLink and PCIe | M1 | ⚪ Queued |
+| [#4](https://github.com/Adamyno/T-Engine/issues/4) | [Mistral 5] Mistral 5 Nano (mistral5) sm_75 GPU & HTTP validation on 2 and 3 cards | M1 | 🟡 In progress |
+| [#5](https://github.com/Adamyno/T-Engine/issues/5) | [Quality] Qwen4 & Muse quant-quality matrix: KL/Top-1, pure MTP speed, long-context 32K–128K+ and packs | M1 | ⚪ Queued |
+| [#6](https://github.com/Adamyno/T-Engine/issues/6) | [Storage] Disk budget audit and cleanup plan — gated on 'fullos' + explicit owner approval | M1 | ⚪ Queued |
+| [#7](https://github.com/Adamyno/T-Engine/issues/7) | [DeepSeek] dsv4 sm_75 CPU-only compile audit, kernel gap analysis and RAM/VRAM capacity plan | M2 | ⚪ Queued |
+| [#8](https://github.com/Adamyno/T-Engine/issues/8) | [llama-swap] Production tuning and monitoring of T-Engine models in llama-swap (SIGHUP reload only) | M1 | ⚪ Queued |
+| [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | ⚪ Queued |
 
-**Next milestone gate:** storage cleanup is only considered once Qwen4 and Muse are *fullos* and @Adamyno explicitly approves the cleanup list (see Storage issue above).
+**Next milestone gate:** storage cleanup is only considered once Qwen4 and Muse are *fullos* and @Adamyno explicitly approves the cleanup list (see [#6](https://github.com/Adamyno/T-Engine/issues/6)).
 
 ---
 
