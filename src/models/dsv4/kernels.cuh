@@ -12,6 +12,7 @@
 #include "engine.h"
 #include "format_kvpack.h"   // [dsv4-kvpack]
 
+#include "kernels/sm75_compat.cuh"
 namespace dsv4 {
 
 // Topic pieces (kernels/: canonical role names; arch/: DSV4-only), included here in their original order

@@ -1,3 +1,4 @@
+#include "qe_sm75_prims.cuh"
 // Shared ops kernels (27B, Flash-Next / Qwen4, GLM): DeltaNet decode recurrence. Lines 1488-2194 of ops.cu before the shared-kernels split.
 // Holds: dn_core2 / dn_core3 / dn_core4 kernels and launches, their seg forms.
 // Piece of ops.cu, included there at file scope in the old order; not a standalone file.
@@ -260,11 +261,27 @@ static bool dn_core2_seg(const DnSegs& g, const float* cv, int ch, const DeltaSh
 // shared buffer) are already in flight, so DRAM keeps streaming during the token loop instead of
 // idling between the load and compute phases of a wave.
 __device__ __forceinline__ void cpa4(float* sdst, const float* gsrc) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(unsigned)__cvta_generic_to_shared(sdst), (const void*)gsrc, 4, (int)(4));
+#else
     const unsigned sa = (unsigned)__cvta_generic_to_shared(sdst);
     asm volatile("cp.async.ca.shared.global [%0], [%1], 4;\n" ::"r"(sa), "l"(gsrc));
+#endif
 }
-__device__ __forceinline__ void cpa_commit() { asm volatile("cp.async.commit_group;\n" ::); }
-__device__ __forceinline__ void cpa_wait1() { asm volatile("cp.async.wait_group 1;\n" ::); }
+__device__ __forceinline__ void cpa_commit() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.commit_group;\n" ::);
+#endif
+}
+__device__ __forceinline__ void cpa_wait1() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.wait_group 1;\n" ::);
+#endif
+}
 
 // KS: shared-memory stride of a lane's 16 k / q entries (16 dense; 20: [q27-dn-core3-pad] no 4-way bank conflict on the
 // 128-bit loads; same values, same order)

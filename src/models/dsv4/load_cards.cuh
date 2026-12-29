@@ -363,8 +363,11 @@
         DCK(cudaFuncSetAttribute(KR_attn_s, cudaFuncAttributeMaxDynamicSharedMemorySize, AT_SMEM));   // [dsv4-dec3-atts]
         DCK(cudaFuncSetAttribute(KR_attn_s, cudaFuncAttributePreferredSharedMemoryCarveout, cudaSharedmemCarveoutMaxShared));   // (review atts L1: 2 blocks per SM)
         DCK(cudaFuncSetAttribute(KR_attn_o, cudaFuncAttributeMaxDynamicSharedMemorySize, AT_SMEM));   // [dsv4-dec2-attl] off path
-        DCK(cudaFuncSetAttribute(KR_attn_tc, cudaFuncAttributeMaxDynamicSharedMemorySize, TC_SMEM));
-        DCK(cudaFuncSetAttribute(KR_attn_tc2, cudaFuncAttributeMaxDynamicSharedMemorySize, TC2_SMEM));   // [dsv4-pf-attn2]
+        int sm75_optin_attr_qe = 0;
+        DCK(cudaDeviceGetAttribute(&sm75_optin_attr_qe, cudaDevAttrMaxSharedMemoryPerBlockOptin, c.dev));
+        if (sm75_optin_attr_qe >= TC_SMEM) DCK(cudaFuncSetAttribute(KR_attn_tc, cudaFuncAttributeMaxDynamicSharedMemorySize, TC_SMEM));
+        else logf_("card %d: k_attn_tc smem %d B exceeds device opt-in %d B; using fallback attention path\n", c.dev, TC_SMEM, sm75_optin_attr_qe);
+        if (sm75_optin_attr_qe >= TC2_SMEM) DCK(cudaFuncSetAttribute(KR_attn_tc2, cudaFuncAttributeMaxDynamicSharedMemorySize, TC2_SMEM));
     }
     xgate_init();   // (test hook: two ranks on one card)
     ldtl("cards (streams, cuBLAS, workspaces)");   // R24 [dsv4-r24-load] load timeline

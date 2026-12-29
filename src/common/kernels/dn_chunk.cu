@@ -1,3 +1,5 @@
+#include "common/qe_sm75_smem_cap.h"
+#include "qe_sm75_prims.cuh"
 // Chunked (WY) form of the gated delta rule on tensor cores, for prefill chunks.
 //
 // Per value head, with state S [v][k] and the tokens i of a 64-token chunk (decays a_i, betas
@@ -49,25 +51,51 @@ __device__ __forceinline__ void ldsm_x4_t(uint32_t r[4], const void* p) {
                  : "r"((unsigned)__cvta_generic_to_shared(p)));
 }
 __device__ __forceinline__ void mma(float c[4], const uint32_t a[4], uint32_t b0, uint32_t b1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::m16_f32_f16(c, a, b0, b1);
+#else
     asm volatile(
         "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, "
         "{%8,%9}, {%0,%1,%2,%3};"
         : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
         : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 __device__ __forceinline__ uint32_t h2(float a, float b) {
     __half2 h = __floats2half2_rn(a, b);
     return *reinterpret_cast<uint32_t*>(&h);
 }
 __device__ __forceinline__ void cp_async16(void* smem, const void* gmem) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync((uint32_t)(unsigned)__cvta_generic_to_shared(smem), gmem, 16, (int)(16));
+#else
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(
                      (unsigned)__cvta_generic_to_shared(smem)),
                  "l"(gmem));
+#endif
 }
-__device__ __forceinline__ void cp_commit() { asm volatile("cp.async.commit_group;"); }
-__device__ __forceinline__ void cp_wait0() { asm volatile("cp.async.wait_group 0;"); }
+__device__ __forceinline__ void cp_commit() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.commit_group;");
+#endif
+}
+__device__ __forceinline__ void cp_wait0() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.wait_group 0;");
+#endif
+}
 template <int N>
-__device__ __forceinline__ void cp_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N)); }
+__device__ __forceinline__ void cp_wait() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.wait_group %0;" ::"n"(N));
+#endif
+}
 
 // fp16 tiles in shared memory, rows of R halves (R = 64 or 128) split in 16-byte chunks whose
 // index is XOR-swizzled with (row & 7): ldmatrix row reads are bank-conflict free.
@@ -517,7 +545,11 @@ __device__ __forceinline__ void stw(__half* p, uint32_t v) {
     else *reinterpret_cast<uint32_t*>(p) = v;
 }
 __device__ __forceinline__ void stpark(__half* p, __half v, uint64_t pol) {  // the parked K2 / V2 (L2 evict-last)
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        if (DNF_HINT & 4) asm volatile("st.global.L2::cache_hint.b16 [%0], %1, %2;" ::"l"(p), "h"(__half_as_ushort(v)), "l"(pol));
+    #else
     if (DNF_HINT & 4) asm volatile("st.global.L2::cache_hint.b16 [%0], %1, %2;" ::"l"(p), "h"(__half_as_ushort(v)), "l"(pol));
+    #endif
     else *p = v;
 }
 constexpr size_t kPrep2Smem = (size_t)2 * C * DK * 2 + (size_t)C * C * 4 + 3 * C * 4;
@@ -636,7 +668,11 @@ __global__ void __launch_bounds__(kPrepThreads, 2) dn_prep_f2_kernel(int ch, Del
     {
         const float r128 = rsqrtf(128.f);
         uint64_t pol = 0;
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+            if (false) {}
+        #else
         if (DNF_HINT & 4) asm volatile("createpolicy.fractional.L2::evict_last.b64 %0, 1.0;" : "=l"(pol));
+        #endif
 #pragma unroll
         for (int it = 0; it < 8; it++) {
             const int i = warp * 8 + it;
@@ -1378,28 +1414,19 @@ int dn_chunk_min() {
 }
 
 void dn_chunk_init() {
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<false>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)kPrepSmem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<true>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)kPrepSmem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<false, true>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)kPrepSmem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<false, true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)kPrepSmem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_prep_f2_kernel<1>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)kPrep2Smem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_prep_f2_kernel<0, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)kPrep2Smem));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_prep_kernel<false>), (int)kPrepSmem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_prep_kernel<true>), (int)kPrepSmem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<false, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_prep_kernel<false, true>), (int)kPrepSmem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_prep_kernel<false, true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_prep_kernel<false, true, true>), (int)kPrepSmem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_prep_f2_kernel<1>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_prep_f2_kernel<1>), (int)kPrep2Smem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_prep_f2_kernel<0, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_prep_f2_kernel<0, true>), (int)kPrep2Smem)));
     CUDA_CHECK(cudaFuncSetAttribute(dn_prep_f2_kernel<0, true>, cudaFuncAttributePreferredSharedMemoryCarveout, 100));
     CUDA_CHECK(cudaFuncSetAttribute(dn_prep_f2_kernel<1>, cudaFuncAttributePreferredSharedMemoryCarveout, 100));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scan_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)kScanSmem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scan2_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)kScanSmem));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scanv_kernel<32, false>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)scan_smem<32>()));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scanv_kernel<32, true>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)scan_smem<32>()));
-    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scanv_kernel<16, false>, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                    (int)scan_smem<16>()));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scan_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_scan_kernel), (int)kScanSmem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scan2_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_scan2_kernel), (int)kScanSmem)));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scanv_kernel<32, false>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_scanv_kernel<32, false>), (int)scan_smem<32>())));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scanv_kernel<32, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_scanv_kernel<32, true>), (int)scan_smem<32>())));
+    CUDA_CHECK(cudaFuncSetAttribute(dn_chunk_scanv_kernel<16, false>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((dn_chunk_scanv_kernel<16, false>), (int)scan_smem<16>())));
 }
 
 // qk / gb as written by dn_qk_kernel; writes o and the state after the m tokens (slot cur + m)

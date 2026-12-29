@@ -15,6 +15,7 @@
 #include <type_traits>
 #include "../engine.h"
 
+#include "sm75_compat.cuh"
 namespace dsv4 {
 
 // one thread per 128-group (48 B): old cb3 layout (src) -> R22 selector layout (dst, another buffer), planar per row:
@@ -617,14 +618,11 @@ __global__ void __launch_bounds__(256) k_head_mma(const bf16* __restrict__ W, in
 #pragma unroll
             for (int u = 0; u < U; u++) {
                 const uint4 xv = g < R ? xg[(s0 + u) * 4] : make_uint4(0, 0, 0, 0);
-                asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, "
-                             "{%0,%1,%2,%3};\n"
-                             : "+f"(c0), "+f"(c1), "+f"(c2), "+f"(c3)
-                             : "r"(A[u].x), "r"(B[u].x), "r"(A[u].y), "r"(B[u].y), "r"(xv.x), "r"(xv.y));
-                asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, "
-                             "{%0,%1,%2,%3};\n"
-                             : "+f"(c0), "+f"(c1), "+f"(c2), "+f"(c3)
-                             : "r"(A[u].z), "r"(B[u].z), "r"(A[u].w), "r"(B[u].w), "r"(xv.z), "r"(xv.w));
+                float ctmp[4] = {c0, c1, c2, c3};
+                sm75_compat::mma_bf16(ctmp, A[u].x, B[u].x, A[u].y, B[u].y, xv.x, xv.y);
+                c0 = ctmp[0]; c1 = ctmp[1]; c2 = ctmp[2]; c3 = ctmp[3];
+                sm75_compat::mma_bf16(ctmp, A[u].z, B[u].z, A[u].w, B[u].w, xv.z, xv.w);
+                c0 = ctmp[0]; c1 = ctmp[1]; c2 = ctmp[2]; c3 = ctmp[3];
             }
         }
         // C fragment: c0, c1 = row g, columns (x rows) 2 tq, 2 tq + 1; c2, c3 = row g + 8

@@ -46,6 +46,11 @@ __global__ void __launch_bounds__(kThreads, MINB) gemm_i8t_kernel(const uint4* _
                                                            float* __restrict__ c, int ldc, bool glu,
                                                            int* __restrict__ ctr, float* __restrict__ wsp,
                                                            int full, int parts, int grp_rows) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     extern __shared__ __align__(128) uint4 dyn_smem[];
     __shared__ int s_unit;
     constexpr int SUB = BKI / G, KS = 4 / SUB;  // sub-groups per stage, k32 steps per sub-group
@@ -395,6 +400,8 @@ __global__ void __launch_bounds__(kThreads, MINB) gemm_i8t_kernel(const uint4* _
         }
         if (!more) break;
     }
+
+#endif
 }
 
 // init step with the C quad of the record (4 distinct PTX registers: ptxas uses the LDS.128 quad)
@@ -481,6 +488,11 @@ __global__ void __launch_bounds__(kThreads, MINB) gemm_i8v_kernel(const uint4* _
                                                            int* __restrict__ ctr, float* __restrict__ wsp,
                                                            int full, int parts, int grp_rows,
                                                            int8_t* __restrict__ gq, float* __restrict__ gqs, bool o16) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     extern __shared__ __align__(128) uint4 dyn_smem[];
     __shared__ int s_unit, s_skf;
     __shared__ float s_gred[2][TB][8];  // GLU quantization: per-warp amax / int sums per token
@@ -1277,5 +1289,7 @@ __global__ void __launch_bounds__(kThreads, MINB) gemm_i8v_kernel(const uint4* _
         if (!more) break;
         if (EP && ep_u < total) decode(ep_u, false);  // unit variables of the next unit (sources already advanced)
     }
+
+#endif
 }
 

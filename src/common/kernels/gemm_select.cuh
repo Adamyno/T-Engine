@@ -78,7 +78,13 @@ int i8_class(const W4& w) {
     if (w.k == 10240) return I8_FC;
     return I8_DOWN;
 }
-bool i8_use(const W4& w) { return (g_i8_mask & i8_class(w)) != 0 && w.k % BKI == 0; }
+bool i8_use(const W4& w) {
+#ifdef QE_SM75_PORT
+    return false;
+#else
+ return (g_i8_mask & i8_class(w)) != 0 && w.k % BKI == 0; 
+#endif
+}
 
 // Epilogue of the split tiles of a persistent launch: c (or the GLU activation) of tile
 // full + r = sum over parts (fixed order) of the fp32 partials wsp[(r * parts + p)][ROWS][TB].

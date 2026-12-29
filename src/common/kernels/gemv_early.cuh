@@ -1,3 +1,4 @@
+#include "qe_sm75_prims.cuh"
 // Shared GEMV kernels (27B, Flash-Next / Qwen4): early-launch GEMV experiment. Lines 1421-1595 of gemv.cu before the shared-kernels split.
 // Holds: gemv_w4h_early kernel, flag_kernel; the anonymous namespace closes here; gemv_w4h_early, flag_set_after.
 // Piece of gemv.cu, included there inside the anonymous namespace (it closes it); not a standalone file.
@@ -45,10 +46,22 @@ __global__ void __launch_bounds__(256, 4) gemv_w4h_early_kernel(const uint4* __r
     for (int j = 0; j < S; j++)
         if (gb + D + j < ge) {
             const uint4* src = qp + (size_t)(2 * (gb + D + j)) * 32;
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                ::qe_sm75::cp_async_sync((uint32_t)(unsigned)__cvta_generic_to_shared(stw + j * 64 + lane), (const void*)(src), 16, (int)(16));
+            #else
             asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"((unsigned)__cvta_generic_to_shared(stw + j * 64 + lane)), "l"(src));
+            #endif
+            #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+                ::qe_sm75::cp_async_sync((uint32_t)(unsigned)__cvta_generic_to_shared(stw + j * 64 + 32 + lane), (const void*)(src + 32), 16, (int)(16));
+            #else
             asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"((unsigned)__cvta_generic_to_shared(stw + j * 64 + 32 + lane)), "l"(src + 32));
+            #endif
         }
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+    #else
     asm volatile("cp.async.commit_group;");
+    #endif
     if (fused && r < arf::items(far)) arf::ll16_chunk(far);  // this block also reduces 32 words of a row
     if (flag) {
         if (threadIdx.x == 0) {
@@ -74,7 +87,11 @@ __global__ void __launch_bounds__(256, 4) gemv_w4h_early_kernel(const uint4* __r
         }
         __syncthreads();
     }
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+    #else
     asm volatile("cp.async.wait_all;" ::: "memory");
+    #endif
     __syncwarp();
     float acc[1][4] = {{0.f, 0.f, 0.f, 0.f}};
     for (int g0 = gb; g0 < ge; g0 += D) {

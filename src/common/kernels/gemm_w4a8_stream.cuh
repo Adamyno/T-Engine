@@ -22,6 +22,11 @@ __global__ void __launch_bounds__(kThreads, MINB) gemm_i8c_kernel(const uint4* _
                                                            float* __restrict__ c, int ldc, bool glu,
                                                            int* __restrict__ ctr, float* __restrict__ wsp,
                                                            int full, int parts, int grp_rows) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     extern __shared__ __align__(128) uint4 dyn_smem[];
     constexpr int NWB = 3;
     constexpr int SUB = BKI / G, KS = 4 / SUB;
@@ -380,5 +385,7 @@ __global__ void __launch_bounds__(kThreads, MINB) gemm_i8c_kernel(const uint4* _
         }
     }
     asm volatile("cp.async.wait_all;" ::: "memory");  // (no copies are issued past the last unit)
+
+#endif
 }
 

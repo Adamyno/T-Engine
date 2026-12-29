@@ -34,7 +34,7 @@ struct FxlSmem {
                          BYTES = MAX + 8 * FXL_TOK * 4;
 };
 __device__ __forceinline__ void fxl_cp4(void* s, const void* g) {
-    asm volatile("cp.async.ca.shared.global [%0], [%1], 4;\n" ::"r"((unsigned)__cvta_generic_to_shared(s)), "l"(g));
+    sm75_compat::cp4(s, g);
 }
 // the block scale as fxl_dec takes it (review pf11 M1 follow-up, fxl_test fmt 3): d = -0 would give +0 from the FFMA
 // (-0 + +0) where k_deq_gg4's (db * u) * d keeps the sign; -2^-146 instead makes every u * db * d an exact negative fp32
@@ -183,7 +183,7 @@ __global__ void __launch_bounds__(256, 1) k_fxl(const uint8_t* __restrict__ qa, 
 #pragma unroll
         for (int c = 0; c < CB / CH; c++) {
             if constexpr (CH == 16)
-                asm volatile("cp.async.ca.shared.global [%0], [%1], 16;\n" ::"r"((unsigned)__cvta_generic_to_shared(dst + 16 * c)), "l"(src + 16 * c));
+                sm75_compat::cp16(dst + 16 * c, src + 16 * c);
             else fxl_cp4(dst + 4 * c, src + 4 * c);
         }
     };
@@ -191,7 +191,7 @@ __global__ void __launch_bounds__(256, 1) k_fxl(const uint8_t* __restrict__ qa, 
         uint8_t* dst = sx + (st & 1) * FXL_XST + xd0;
 #pragma unroll
         for (int i = 0; i < 4; i++)
-            if (16 * i < TS && xi0 + 16 * i < mp) fx_cp16(dst + 16 * i * 256, xs[i] + 128 * st);
+            if (16 * i < TS && xi0 + 16 * i < mp) sm75_compat::cp16(dst + 16 * i * 256, xs[i] + 128 * st);
     };
     // this lane's 4 rows (smem code rows 32 w + 8 ri + g) and their d per block
     const __half* srcd[4];
@@ -475,7 +475,7 @@ __global__ void __launch_bounds__(256, 1) k_fxm(const uint8_t* __restrict__ qa, 
         for (int c = 0; c < CB / CH; c++)
             if ((c & 1) == (tid & 1)) {
                 if constexpr (CH == 16)
-                    asm volatile("cp.async.ca.shared.global [%0], [%1], 16;\n" ::"r"((unsigned)__cvta_generic_to_shared(dst + 16 * c)), "l"(src + 16 * c));
+                    sm75_compat::cp16(dst + 16 * c, src + 16 * c);
                 else fxl_cp4(dst + 4 * c, src + 4 * c);
             }
     };
@@ -484,7 +484,7 @@ __global__ void __launch_bounds__(256, 1) k_fxm(const uint8_t* __restrict__ qa, 
             uint8_t* dst = sx + (st % FXM_XS) * FXM_XST + xd0;
 #pragma unroll
             for (int i = 0; i < 4; i++)
-                if (32 * i < TS && xi0 + 32 * i < mp) fx_cp16(dst + 32 * i * 128, xs[i] + 64 * st);
+                if (32 * i < TS && xi0 + 32 * i < mp) sm75_compat::cp16(dst + 32 * i * 128, xs[i] + 64 * st);
         }
     };
     const __half* srcd[2];

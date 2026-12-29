@@ -132,10 +132,7 @@ __global__ void __launch_bounds__(1024) k_cand_list(const uint8_t* cand, int ldc
 // score[i][j] for j < T: the sum, -inf where j >= vis(i) = (pos0 + i + 1) / r.
 constexpr int IPF_R = 4, IPF_TK = 64, IPF_LD = IDIM + 8;   // smem key pitch 272 B: conflict-free ldmatrix rows
 __device__ __forceinline__ void mma16816_bf(float* c, const uint32_t* a, const uint32_t* b) {
-    asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, "
-                 "{%0,%1,%2,%3};\n"
-                 : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
-                 : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b[0]), "r"(b[1]));
+    sm75_compat::mma_bf16(c, a[0], a[1], a[2], a[3], b[0], b[1]);
 }
 __device__ __forceinline__ void ipf_ldsm_x4(uint32_t* r, const void* p) {
     asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0,%1,%2,%3}, [%4];\n"
@@ -180,13 +177,12 @@ __global__ void __launch_bounds__(256, 2) k_idx_pf(const bf16* __restrict__ qb, 
             const int ch = tid + 256 * u, kr = ch >> 4, c16 = ch & 15, key = tile * IPF_TK + kr;
             bf16* dst = &ks[buf][kr * IPF_LD + c16 * 8];
             if (key < T) {
-                asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n" ::"r"((unsigned)__cvta_generic_to_shared(dst)),
-                             "l"(ik + (size_t)key * IDIM + c16 * 8));
+                sm75_compat::cp16(dst, ik + (size_t)key * IDIM + c16 * 8);
             } else {
                 *(uint4*)dst = make_uint4(0, 0, 0, 0);
             }
         }
-        asm volatile("cp.async.commit_group;\n" ::);
+        sm75_compat::commit();
     };
     // [dsv4-kvpack] packed: the thread's 4 x 8 dims of the next tile come into registers while this tile computes and are
     // unpacked into the one buffer at the top of the next one
@@ -214,9 +210,9 @@ __global__ void __launch_bounds__(256, 2) k_idx_pf(const bf16* __restrict__ qb, 
             if (tile + 1 < ntile) pload(tile + 1);
         } else if (tile + 1 < ntile) {
             load(tile + 1, buf ^ 1);
-            asm volatile("cp.async.wait_group 1;\n" ::);
+            sm75_compat::wait<1>();
         } else {
-            asm volatile("cp.async.wait_group 0;\n" ::);
+            sm75_compat::wait<0>();
         }
         __syncthreads();
         float acc[2][4][4];

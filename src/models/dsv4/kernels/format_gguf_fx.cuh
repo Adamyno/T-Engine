@@ -19,6 +19,7 @@
 #include "../kernels.cuh"
 #include "format_gguf.cuh"
 
+#include "sm75_compat.cuh"
 namespace dsv4 {
 
 template <int MF>
@@ -33,10 +34,7 @@ constexpr int FX_P = 3;   // blocks of codes in flight per warp (register ring)
 
 __device__ __forceinline__ void fx_mma(float* c, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t b0,
                                        uint32_t b1) {
-    asm volatile(
-        "mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};\n"
-        : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
-        : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
+    sm75_compat::mma_bf16(c, a0, a1, a2, a3, b0, b1);
 }
 __device__ __forceinline__ uint32_t fx_pk(float a, float b) {
     bf162 p = __floats2bfloat162_rn(a, b);
@@ -100,11 +98,11 @@ template <int NT>
 __host__ __device__ constexpr int fx_xs() { return NT >= 8 ? 2 : 3; }   // x stages (64 k each) per K part (2 at NT 8: two blocks per SM)
 constexpr int FX_XR = 72;         // bf16 per staged token row (64 + 8 pad: 144 B, conflict-free 16 B reads)
 __device__ __forceinline__ void fx_cp16(void* s, const void* g) {
-    asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n" ::"r"((unsigned)__cvta_generic_to_shared(s)), "l"(g));
+    sm75_compat::cp16(s, g);
 }
-__device__ __forceinline__ void fx_commit() { asm volatile("cp.async.commit_group;\n" ::); }
+__device__ __forceinline__ void fx_commit() { sm75_compat::commit(); }
 template <int N>
-__device__ __forceinline__ void fx_wait() { asm volatile("cp.async.wait_group %0;\n" ::"n"(N)); }
+__device__ __forceinline__ void fx_wait() { sm75_compat::wait<N>(); }
 __device__ __forceinline__ void fx_bar(int id) { asm volatile("bar.sync %0, 128;\n" ::"r"(id)); }
 
 // one warp of a K part (4 warps = 128 threads, named barrier 1 + kh): 16 weight rows row0 .. row0 + 15 of a matrix

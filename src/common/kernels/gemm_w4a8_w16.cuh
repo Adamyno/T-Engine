@@ -21,6 +21,11 @@ __global__ void __launch_bounds__(kWThreads, 1) gemm_i8w_kernel(const uint4* __r
                                                            float* __restrict__ c, int ldc, bool glu,
                                                            int* __restrict__ ctr, float* __restrict__ wsp,
                                                            int full, int parts, int grp_rows) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     extern __shared__ __align__(128) uint4 dyn_smem[];
     __shared__ int s_unit;
     constexpr bool MB = OPT & 1, PF = OPT & 2, PSU = OPT & 4;
@@ -364,5 +369,7 @@ __global__ void __launch_bounds__(kWThreads, 1) gemm_i8w_kernel(const uint4* __r
         }
         if (!more) break;
     }
+
+#endif
 }
 

@@ -1,3 +1,4 @@
+#include "qe_sm75_prims.cuh"
 // Shared GEMV kernels (27B, Flash-Next / Qwen4): Q8 decode GEMV, quantizers. Lines 1038-1420 of gemv.cu before the shared-kernels split.
 // Holds: gemv_q8h / q8, repack_q8, gemv_w8s, quantize_w8 / rtn, glu_rows, prefetch_l2.
 // Piece of gemv.cu, included there inside the anonymous namespace; not a standalone file.
@@ -182,7 +183,11 @@ __global__ void repack_q8_kernel(const int32_t* __restrict__ src, int N, int K, 
 // each warp reads its fragments from there (lane-contiguous 16-byte loads, conflict-free) and prefetches
 // the weights of the next group. Per-tile arithmetic and order are exactly gemv_w8p_kernel's (bit-identical).
 __device__ __forceinline__ void cp_async16_g(unsigned smem, const void* gmem) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync(smem, gmem, 16, (int)(16));
+#else
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(smem), "l"(gmem));
+#endif
 }
 template <int NT, int WB, int TW, int S>
 __global__ void __launch_bounds__(WB * 32) gemv_w8s_kernel(const uint4* __restrict__ q, const bf16* __restrict__ s,
@@ -201,7 +206,11 @@ __global__ void __launch_bounds__(WB * 32) gemv_w8s_kernel(const uint4* __restri
                 cp_async16_g((unsigned)__cvta_generic_to_shared(&xs[st][i]), xp + ((size_t)nt * kps + gi * 4) * 32 + r);
             }
         }
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+            __threadfence_block();
+        #else
         asm volatile("cp.async.commit_group;");
+        #endif
     };
 #pragma unroll
     for (int i = 0; i < S - 1; i++) issue(i);
@@ -228,7 +237,11 @@ __global__ void __launch_bounds__(WB * 32) gemv_w8s_kernel(const uint4* __restri
 #pragma unroll
         for (int i = 0; i < 4; i++) wn[tw][i] = ok[tw] ? ldg_stream(qp[tw] + (size_t)i * 32) : make_uint4(0, 0, 0, 0);
     for (int gi = 0; gi < groups; gi++) {
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+            __threadfence_block();
+        #else
         asm volatile("cp.async.wait_group %0;" ::"n"(S - 2));
+        #endif
         __syncthreads();
         issue(gi + S - 1);
         uint4 w[TW][4];
@@ -279,7 +292,11 @@ __global__ void __launch_bounds__(WB * 32) gemv_w8s_kernel(const uint4* __restri
                 acc[tw][nt][2] += c[tw][nt][2] * sg8[tw]; acc[tw][nt][3] += c[tw][nt][3] * sg8[tw];
             }
     }
+    #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+        __threadfence_block();
+    #else
     asm volatile("cp.async.wait_group 0;");
+    #endif
 #pragma unroll
     for (int tw = 0; tw < TW; tw++) {
         if (!ok[tw]) continue;
@@ -381,6 +398,10 @@ __global__ void glu_rows_kernel(const int32_t* __restrict__ sq, const bf16* __re
 __global__ void prefetch_l2_kernel(const char* __restrict__ p, size_t bytes) { QE_IDLE_PROBE_SITE;
     for (size_t off = ((size_t)blockIdx.x * blockDim.x + threadIdx.x) * 128; off < bytes;
          off += (size_t)gridDim.x * blockDim.x * 128)
+        #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+            asm volatile("prefetch.global.L2 [%0];" ::"l"(p + off));
+        #else
         asm volatile("prefetch.global.L2::evict_last [%0];" ::"l"(p + off));
+        #endif
 }
 

@@ -28,6 +28,11 @@ __global__ void __launch_bounds__(kWsThreads, 1) gemm_i8ws_kernel(const uint4* _
                                                                  float* __restrict__ c, int ldc, bool glu,
                                                                  int* __restrict__ ctr, float* __restrict__ wsp,
                                                                  int full, int parts, int grp_rows) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     extern __shared__ __align__(128) uint4 dyn_smem[];
     __shared__ int s_unit;
     constexpr int SUB = BKI / G, KS = 4 / SUB;  // sub-groups per stage, k32 steps per sub-group
@@ -281,11 +286,18 @@ __global__ void __launch_bounds__(kWsThreads, 1) gemm_i8ws_kernel(const uint4* _
         }
         __syncthreads();  // smem stages are reused by the next unit's prologue
     }
+
+#endif
 }
 
 // c[t][n] = sum_z part[z][t][n] (fixed order: deterministic split-K)
 __global__ void splitk_reduce_kernel(const float* __restrict__ part, int ks, int t, int n,
                                      size_t zstride, float* __restrict__ c, int ldc, bool glu) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     const size_t i = blockIdx.x * (size_t)blockDim.x + threadIdx.x;
     if (glu) {  // one thread per (token, activation column)
         if (i >= (size_t)t * (n / 2)) return;
@@ -304,6 +316,8 @@ __global__ void splitk_reduce_kernel(const float* __restrict__ part, int ks, int
     float v = 0.f;
     for (int z = 0; z < ks; z++) v += part[z * zstride + (size_t)r * n + col];
     c[(size_t)r * ldc + col] = v;
+
+#endif
 }
 
 // per-thread device scratch, freed when the (GPU pool) thread exits

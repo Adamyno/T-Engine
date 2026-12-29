@@ -1,6 +1,20 @@
 // DSV4 engine: attention. Lines 6856-8124 of src/dsv4/dsv4.cu before the R5 split.
 // Holds: compressor, indexer, decode / prefill attention splits (attn_split, attn_pfsplit), rings, attention().
 // A piece of engine.cu, included there inside namespace dsv4 after step_engram.cuh; not a standalone header.
+static bool sm75_tc_smem_optin_ok(int bytes) {
+    int dev = 0;
+    cudaGetDevice(&dev);
+    static int max_sm[64] = {0};
+    if (dev >= 0 && dev < 64) {
+        if (max_sm[dev] == 0) {
+            int v = 0;
+            cudaDeviceGetAttribute(&v, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev);
+            max_sm[dev] = v > 0 ? v : 49152;
+        }
+        return max_sm[dev] >= bytes;
+    }
+    return false;
+}
 // compressor (kv-source layer l) on x [n] at positions s..: appends compressed rows + index keys to the source cache
 // on this card and broadcasts them to the other cards
 static void compressor(Engine* E, Card& c, const Layer& W, int l, int s, int n) {
@@ -1243,7 +1257,7 @@ static void attention(Engine* E, Card& c, const Layer& W, int l, int s, int n, i
             nsplit = std::max(1, std::min(32, (nk + AT_KT - 1) / AT_KT));
             nk_a = nk;
         }
-        if (m > MAXR && E->o.attn_tc) {
+        if (m > MAXR && E->o.attn_tc && sm75_tc_smem_optin_ok(E_attn2_off ? TC_SMEM : TC2_SMEM)) {
             if (E_attn2_off)
                 KR_attn_tc<<<m, 256, TC_SMEM, st>>>(q, s + b0, kvb, sc ? sc->ckv : nullptr,
                                                nsel ? c.sel + (size_t)b0 * ITOPK : nullptr, nsel, ITOPK, W.sink, o);

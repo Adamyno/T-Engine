@@ -1,3 +1,5 @@
+#include "common/qe_sm75_smem_cap.h"
+#include "qe_sm75_prims.cuh"
 // Wide fp16-accumulate INT4 GEMV for batched decode steps with up to 64 token rows (gemv_w4hx).
 //
 // gemv_w4hw keeps one 16-row weight tile per block and every warp reads its token rows of x from L2 per
@@ -25,11 +27,29 @@ __device__ __forceinline__ uint4 ldg_stream(const uint4* p) {
     return v;
 }
 __device__ __forceinline__ void cp_async16(unsigned smem, const void* gmem) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync(smem, gmem, 16, (int)(16));
+#else
+
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(smem), "l"(gmem));
+
+#endif
 }
-__device__ __forceinline__ void cp_async_commit() { asm volatile("cp.async.commit_group;"); }
+__device__ __forceinline__ void cp_async_commit() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.commit_group;"); 
+#endif
+}
 template <int N>
-__device__ __forceinline__ void cp_async_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N)); }
+__device__ __forceinline__ void cp_async_wait() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.wait_group %0;" ::"n"(N)); 
+#endif
+}
 __device__ __forceinline__ float silu_f(float x) { return x / (1.f + __expf(-x)); }
 
 constexpr int kRowB = 144;  // 128 bytes of a chunk row + 16 padding (conflict-free 32-byte lane reads)
@@ -857,33 +877,33 @@ void launch_s(const W4& w, const __half* xh, int ldx, float* y, int ldy, int m, 
 template <int NT>
 void set_attr() {
     if constexpr (NT == 2) {
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 0>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 5>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 7>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 0>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 5>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 7>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 0>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<2, 0>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<2, 1>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<2, 3>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 5>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<2, 5>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<2, 7>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<2, 7>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 0>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<3, 0>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<3, 1>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<3, 3>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 5>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<3, 5>), 99 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hm_kernel<3, 7>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hm_kernel<3, 7>), 99 * 1024)));
     }
-    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hk_kernel<NT, 2>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hk_kernel<NT, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, 99 * 1024));
-    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hs_kernel<NT, 3, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hs_kernel<NT, 4, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<NT, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<NT, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
+    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hk_kernel<NT, 2>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hk_kernel<NT, 2>), 99 * 1024)));
+    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hk_kernel<NT, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hk_kernel<NT, 3>), 99 * 1024)));
+    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hs_kernel<NT, 3, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hs_kernel<NT, 3, 4>), 64 * 1024)));
+    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hs_kernel<NT, 4, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hs_kernel<NT, 4, 4>), 64 * 1024)));
+    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<NT, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<NT, 3>), 64 * 1024)));
+    CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<NT, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<NT, 4>), 64 * 1024)));
     if constexpr (NT == 8) {
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 2>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 5>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 6>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 7>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
-        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 15>, cudaFuncAttributeMaxDynamicSharedMemorySize, 64 * 1024));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 1>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 2>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 2>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 3>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 3>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 4>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 4>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 5>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 5>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 6>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 6>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 7>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 7>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 8>), 64 * 1024)));
+        CUDA_CHECK(cudaFuncSetAttribute(gemv_w4hx_kernel<8, 4, 15>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((gemv_w4hx_kernel<8, 4, 15>), 64 * 1024)));
     }
 }
 

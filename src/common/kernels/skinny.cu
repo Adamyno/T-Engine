@@ -1,3 +1,5 @@
+#include "common/qe_sm75_smem_cap.h"
+#include "qe_sm75_prims.cuh"
 // "Skinny" INT4 GEMM for batched decode steps with 9..32 token rows.
 //
 // The wide GEMV (gemv_w4p_kernel) keeps one 16-row weight tile per block and re-reads the packed
@@ -27,11 +29,15 @@ __device__ __forceinline__ uint4 ldg_stream(const uint4* p) {
 }
 
 __device__ __forceinline__ void mma_bf16(float c[4], const uint32_t a[4], uint32_t b0, uint32_t b1) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::m16_f32_bf16(c, a, b0, b1);
+#else
     asm volatile(
         "mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, "
         "{%8,%9}, {%0,%1,%2,%3};"
         : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
         : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 
 __device__ __forceinline__ void dequant_w4(uint32_t q, uint32_t a[4]) {
@@ -48,11 +54,27 @@ __device__ __forceinline__ void dequant_w4(uint32_t q, uint32_t a[4]) {
 __device__ __forceinline__ float silu_f(float x) { return x / (1.f + __expf(-x)); }
 
 __device__ __forceinline__ void cp_async16(unsigned smem, const void* gmem) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    ::qe_sm75::cp_async_sync(smem, gmem, 16, (int)(16));
+#else
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(smem), "l"(gmem));
+#endif
 }
-__device__ __forceinline__ void cp_async_commit() { asm volatile("cp.async.commit_group;"); }
+__device__ __forceinline__ void cp_async_commit() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.commit_group;");
+#endif
+}
 template <int N>
-__device__ __forceinline__ void cp_async_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N)); }
+__device__ __forceinline__ void cp_async_wait() {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    __threadfence_block();
+#else
+ asm volatile("cp.async.wait_group %0;" ::"n"(N));
+#endif
+}
 
 __device__ __forceinline__ void ldmatrix_x4(uint32_t r[4], unsigned s) {
     asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0,%1,%2,%3}, [%4];"
@@ -65,7 +87,15 @@ constexpr int kRowBytes = kChunkK * 2 + 16; // 144: padded so ldmatrix is bank-c
 constexpr int kSMs = 82;
 constexpr int kMaxThreads = 512;            // <= 16 warps per block -> 128 registers
 constexpr int kMaxSlices = 8;
-constexpr int kMaxSmem = 98 * 1024;        // opt-in limit 99 KB minus the static arrays
+#ifdef QE_SM75_PORT
+constexpr int kMaxSmem = 60 * 1024;
+#else
+#ifdef QE_SM75_PORT
+constexpr int kMaxSmem = 60 * 1024;
+#else
+constexpr int kMaxSmem = 98 * 1024;
+#endif
+#endif        // opt-in limit 99 KB minus the static arrays
 
 // Warp work table built by the host: warp k handles `cnt` (1 or 2) consecutive tiles [tile0,
 // tile0 + cnt) of the block on K slice `w`. Pairs never cross a slice (the two tiles share the
@@ -485,8 +515,7 @@ __global__ void __launch_bounds__(kMaxThreads) skinny_w4h_kernel(
 
 template <int NT, int S>
 void set_attr_h() {
-    CUDA_CHECK(cudaFuncSetAttribute(skinny_w4h_kernel<NT, S>,
-                                    cudaFuncAttributeMaxDynamicSharedMemorySize, kMaxSmem));
+    CUDA_CHECK(cudaFuncSetAttribute(skinny_w4h_kernel<NT, S>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((skinny_w4h_kernel<NT, S>), kMaxSmem)));
 }
 template <int NT, int S>
 void launch_skinny_h(const W4& w, const __half* xh, int ldx, float* y, int ldy, int m, int tiles,
@@ -504,8 +533,7 @@ int skinny_env(const char* name, int def) {
 
 template <int NT, int S>
 void set_attr() {
-    CUDA_CHECK(cudaFuncSetAttribute(skinny_w4_kernel<NT, S>,
-                                    cudaFuncAttributeMaxDynamicSharedMemorySize, kMaxSmem));
+    CUDA_CHECK(cudaFuncSetAttribute(skinny_w4_kernel<NT, S>, cudaFuncAttributeMaxDynamicSharedMemorySize, QE75_CAP_SMEM((skinny_w4_kernel<NT, S>), kMaxSmem)));
 }
 
 template <int NT, int S>

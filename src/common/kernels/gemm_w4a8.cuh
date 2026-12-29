@@ -88,6 +88,11 @@ __device__ __forceinline__ void i8v_rec_store(float* xsc, int r, int grp, int gr
 template <int G, int FMT = 1>
 __global__ void x_to_i8_kernel(const bf16* __restrict__ x, int ldx, int K, int8_t* __restrict__ xq,
                                float* __restrict__ xsc, int* __restrict__ ctr, int nctr) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     const int t = blockIdx.x;
     if (t == 0)  // stream-K counters of the GEMM that follows on this stream
         for (int i = threadIdx.x; i < nctr; i += blockDim.x) ctr[i] = 0;
@@ -133,6 +138,8 @@ __global__ void x_to_i8_kernel(const bf16* __restrict__ x, int ldx, int K, int8_
         }
         *reinterpret_cast<uint4*>(xq + (size_t)t * K + 16 * j) = make_uint4(o[0], o[1], o[2], o[3]);
     }
+
+#endif
 }
 constexpr size_t i8_rec_floats(int k, int G) { return (size_t)(k / 128) * ((128 / G + 1) / 2) * 4; }  // per token
 // (the old format has the same size: (k / 128) * max(2, 128 / G) * 2 floats)
@@ -142,6 +149,11 @@ constexpr size_t i8_rec_floats(int k, int G) { return (size_t)(k / 128) * ((128 
 template <int G>
 __global__ void x_to_i8_old_kernel(const bf16* __restrict__ x, int ldx, int K, int8_t* __restrict__ xq,
                                float* __restrict__ xsc, int* __restrict__ ctr, int nctr) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     const int t = blockIdx.x;
     if (t == 0)  // stream-K counters of the GEMM that follows on this stream
         for (int i = threadIdx.x; i < nctr; i += blockDim.x) ctr[i] = 0;
@@ -180,6 +192,8 @@ __global__ void x_to_i8_old_kernel(const bf16* __restrict__ x, int ldx, int K, i
         }
         *reinterpret_cast<uint4*>(xq + (size_t)t * K + 16 * j) = make_uint4(o[0], o[1], o[2], o[3]);
     }
+
+#endif
 }
 
 
@@ -202,6 +216,11 @@ __global__ void __launch_bounds__(kThreads) gemm_i8_kernel(const uint4* __restri
                                                           float* __restrict__ c, int ldc, bool glu,
                                                           int* __restrict__ ctr, float* __restrict__ wsp,
                                                           int full, int parts) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+    asm volatile("trap;");
+    return;
+#else
+
     extern __shared__ __align__(128) uint4 dyn_smem[];
     __shared__ int s_unit;
     uint4* xs = dyn_smem;                                                     // [STAGES][TB * 8]
@@ -465,5 +484,7 @@ __global__ void __launch_bounds__(kThreads) gemm_i8_kernel(const uint4* __restri
         }
         __syncthreads();  // smem stages are reused by the next unit's prologue
     }
+
+#endif
 }
 

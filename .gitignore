@@ -26,3 +26,6 @@ __pycache__/
 *.sqlite
 *.ncu-rep
 bench/results/
+
+# T-Engine out-of-tree sm_75 builds
+/build/

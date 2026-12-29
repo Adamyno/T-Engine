@@ -381,6 +381,46 @@ void gemv_w4(const W4& w, const bf16* x, int ldx, float* y, int ldy, int m, cuda
           w.n, w.k, m);
     const int tiles = w.n / 16;
     const int nw = pick_warps(tiles, w.k / 128, true);
+    // T-Engine Turing (sm_75) runtime-only W4 non-GLU m=1..8 fast paths: never affects sm_86+ (cc_major != 7 skips).
+    if (!w.glu && m >= 1 && m <= 8 && w.k >= 128 && w.k % 128 == 0) {
+        static const bool qe_sm75_w4m1_on = (env_int("QE_SM75_W4M1", 1) != 0);
+        if (qe_sm75_w4m1_on) {
+            static int cc_major_cache = -1;
+            if (cc_major_cache < 0) {
+                int d = 0, v = 0;
+                if (cudaGetDevice(&d) == cudaSuccess && cudaDeviceGetAttribute(&v, cudaDevAttrComputeCapabilityMajor, d) == cudaSuccess)
+                    cc_major_cache = v;
+            }
+            // Dynamic smem for m>=2 = MT*K*2 bytes; keep strictly below default 48 KiB so graph capture needs no attr call.
+            if (cc_major_cache == 7) {
+                if (m == 1 && w.k * 4 <= 45000) {
+                    w4_m1_sm75_gemv<<<tiles, 128, w.k * (int)sizeof(float), st>>>(w.q, w.s, x, y, w.k, ldy, tiles);
+                    return;
+                }
+                const int mxk = m * w.k * 2;
+                const int sm_mx = mxk > 1024 * m ? mxk : 1024 * m;
+                if (m >= 2 && m <= 6 && sm_mx <= 45000) {
+                    if (m == 2) {
+                        const int g = (tiles + 1) / 2;
+                        w4_mxh2_sm75_gemv<2, 8, 4><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                    } else {
+                        const int g = (tiles + 3) / 4;
+                        if (m == 3) w4_mxh2_sm75_gemv<3, 8, 2><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                        else if (m == 4) w4_mxh2_sm75_gemv<4, 8, 2><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                        else if (m == 5) w4_mxh2_sm75_gemv<5, 8, 2><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                        else w4_mxh2_sm75_gemv<6, 8, 2><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                    }
+                    return;
+                }
+                if ((m == 7 || m == 8) && sm_mx <= 45000) {
+                    const int g = (tiles + 3) / 4;
+                    if (m == 7) w4_mxh2_sm75_gemv<7, 8, 2, 2><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                    else w4_mxh2_sm75_gemv<8, 8, 2, 2><<<g, 256, sm_mx, st>>>(w.q, w.s, x, y, w.k, ldx, ldy, m, tiles);
+                    return;
+                }
+            }
+        }
+    }
     if (m <= 8) {
         gemv_w4_kernel<1><<<tiles, nw * 32, 0, st>>>(w.q, w.s, w.k, x, ldx, y, ldy, m, w.glu);
         return;

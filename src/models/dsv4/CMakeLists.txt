@@ -3,7 +3,7 @@
 # `bash src/models/dsv4/build.sh` (configures and builds <repo>/build_dsv4/, where the server and the gates look).
 #
 # The flags are the ones the former build.sh used and must not change:
-# - sm_86 only (`-arch=sm_86`, whatever CMAKE_CUDA_ARCHITECTURES the rest of the tree builds for);
+# - sm_86 only (`-arch=sm_75`, whatever CMAKE_CUDA_ARCHITECTURES the rest of the tree builds for);
 # - no --use_fast_math (the reference numerics need IEEE exp / division), so this directory starts from the user's
 #   own CUDA flags, not the top-level ones; `-lineinfo` on engine.cu only;
 # - -O3 on every object and no -DNDEBUG (the host asserts stay): the build-type flags are cleared here;
@@ -31,8 +31,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CUDA_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_CUDA_ARCHITECTURES OFF)
+add_compile_definitions(F8_SMEM_MAX=49152)   # Turing sm_75: 64 KiB shared opt-in (48 KiB staging fallback)
 
-set(QE_DSV4_COMMON $<$<COMPILE_LANGUAGE:CUDA>:-arch=sm_86> -O3)
+set(QE_DSV4_COMMON $<$<COMPILE_LANGUAGE:CUDA>:-arch=sm_75> -O3)
 
 # the engine: one device TU + sampling + the plain CPU lane, GGUF reader, safetensors reader
 add_library(dsv4_obj OBJECT engine.cu tier_lane.cpp load_gguf.cpp ../../common/load_safetensors.cpp sample.cu

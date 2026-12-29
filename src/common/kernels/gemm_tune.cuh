@@ -467,7 +467,13 @@ void gemm_w4_i8(const W4& w, const bf16* x, int ldx, float* c, int ldc, int t, c
     else gemm_i8_dispatch(var, ci, G, w, x, ldx, c, ldc, t, st);
 }
 
-int gemm_i8_variant() { return g_i8_kernel; }
+int gemm_i8_variant() {
+#ifdef QE_SM75_PORT
+    return 0;
+#else
+ return g_i8_kernel; 
+#endif
+}
 
 // INT8 checkpoint (all layer matrices Q8): the producers' W4A8 prequantization (AR tail, dn_out, the GLU epilogue of
 // gemm_i8v_kernel) writes INT4-kernel formats, so it is off and every Q8 W8A8 GEMM quantizes its own input
