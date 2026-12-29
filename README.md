@@ -228,6 +228,7 @@ Track progress on the **[pinned Master Roadmap issue](https://github.com/Adamyno
 | [#9](https://github.com/Adamyno/T-Engine/issues/9) | [Community] Collaboration with DmtryJS and community communication (Reddit, docs, PRs) | M1 | ⚪ Queued |
 | [#11](https://github.com/Adamyno/T-Engine/issues/11) | [Upstream] Selective QEngine 2.7.2 integration for qfn, glimmer and server (preserve sm_75 guards and DmtryJS mistral5) | M1 | ⚪ Queued |
 | [#12](https://github.com/Adamyno/T-Engine/issues/12) | [Baselines] Fair Strata Turing benchmarks: native Qwen4 DFlash2 on sm_75 and Turing/NVLink opt-in flags | M1 | ⚪ Queued |
+| [#13](https://github.com/Adamyno/T-Engine/issues/13) | [Muse] Study DmtryJS host-staged exchange path for PCIe-only DFlash-2 d15 (+8.6% measured over T-Engine) | M1 | ⚪ Queued |
 
 **Next milestone gate:** storage cleanup is only considered once Qwen4 and Muse are *fullos* and @Adamyno explicitly approves the cleanup list (see [#6](https://github.com/Adamyno/T-Engine/issues/6)).
 
