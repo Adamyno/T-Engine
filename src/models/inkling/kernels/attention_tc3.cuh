@@ -53,8 +53,16 @@ __global__ void __launch_bounds__(128, 3) k_attn_tc3(const __grid_constant__ A_a
         const int slot = A.ring ? kk % A.cap : kk;
         const char* sp = (const char*)(src + ((size_t)kvh * A.cap + slot) * HD) + hh * 128;
 #pragma unroll
+#ifdef QE_SM75_PORT
+        for (int i = 0; i < 8; i++) ::qe::cuda_compat::copy_to_shared<16>(sb + sw16(rI, hh * 8 + i), sp + 16 * i, 16u);
+#else
         for (int i = 0; i < 8; i++) asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(sb + sw16(rI, hh * 8 + i)), "l"(sp + 16 * i));
+#endif
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_commit();
+#else
         asm volatile("cp.async.commit_group;" ::: "memory");
+#endif
     };
     if (k0 + w * 16 <= k1) {
         issue(k0 + w * 16, ksb, Kc_);
@@ -62,7 +70,11 @@ __global__ void __launch_bounds__(128, 3) k_attn_tc3(const __grid_constant__ A_a
     }
     for (int base = k0 + w * 16; base <= k1; base += 64) {
         const bool nxt = base + 64 <= k1;
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_wait<1>();   // K of this chunk (synchronous copies already done)
+#else
         asm volatile("cp.async.wait_group 1;" ::: "memory");   // K of this chunk (V may still be in flight)
+#endif
         __syncwarp();
         float s[2][4] = {{0.f, 0.f, 0.f, 0.f}, {0.f, 0.f, 0.f, 0.f}};
 #pragma unroll
@@ -125,8 +137,13 @@ __global__ void __launch_bounds__(128, 3) k_attn_tc3(const __grid_constant__ A_a
                 o[j][1] *= cf;
             }
         }
+#ifdef QE_SM75_PORT
+        if (nxt) ::qe::cuda_compat::copy_wait<1>();
+        else ::qe::cuda_compat::copy_wait<0>();
+#else
         if (nxt) asm volatile("cp.async.wait_group 1;" ::: "memory");   // V of this chunk (the next K may be in flight)
         else asm volatile("cp.async.wait_group 0;" ::: "memory");
+#endif
         __syncwarp();
         const uint32_t pa0 = pack_h2(p[0][0], p[0][1]);
         const uint32_t pa2 = pack_h2(p[1][0], p[1][1]);

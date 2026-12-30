@@ -62,9 +62,14 @@
         CU(cudaMemcpyAsync(dst, src, n * 4, cudaMemcpyDeviceToDevice, st));
     }
     void bresZ_go(const BresArgs& a, int T, int gy) {   // A/B 134: the per-token loop forms
+#ifdef QE_SM75_PORT
+        if (ab == 134) k_bresZ<<<dim3((T + bres2_tt - 1) / bres2_tt, gy), 256, 0, st>>>(A_bres{a}, T, bres2_tt);
+        else k_bresZ4<2><<<dim3((T + 1) / 2, gy), 256, 2 * 2 * H * 4, st>>>(A_bres{a}, T);
+#else
         if (ab == 134) k_bresZ<<<dim3((T + bres2_tt - 1) / bres2_tt, gy), 256, 0, st>>>(A_bres{a}, T, bres2_tt);
         else if (bres2_tt == 2) k_bresZ4<2><<<dim3((T + 1) / 2, gy), 256, 2 * 2 * H * 4, st>>>(A_bres{a}, T);
         else k_bresZ4<4><<<dim3((T + 3) / 4, gy), 256, 4 * 2 * H * 4, st>>>(A_bres{a}, T);
+#endif
     }
     int brzl_min = getenv("INK_BRZL") ? atoi(getenv("INK_BRZL")) : 82;   // [ink-vp-brzl] z-form blocks above which the 2-block / SM form runs (9999: off)
     bool bres2(int T) const { return vR && T > 1 && T >= bres2_min && ab != 132; }

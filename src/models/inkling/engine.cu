@@ -43,6 +43,9 @@
 #include <vector>
 
 #include "../../common/json.h"
+#ifdef QE_SM75_PORT
+#include "../../common/kernels/cuda_compat.cuh"   // Turing sm_75 shims in global ::qe::cuda_compat (file scope)
+#endif
 #include "kernels/prefill.cuh"   // prefill kernels ([ink-pf-*])
 #include "exchange_plan.h"   // [ink-tp-plan] TP-N planner + SPMD runtime
 // [dyn-slots-r4] P2 (src/common/memory_vmm.h): reserved ranges whose chunks are mapped on demand (the lazy ring sets and the pool

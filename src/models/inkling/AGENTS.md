@@ -45,7 +45,7 @@ Not used: config, tier (constants in `engine.h`; every expert stays on the card)
 
 `OUT=build_srv bash src/models/inkling/build.sh` builds `build_srv/ink_run` and `build_srv/libqinkling.so`, where the
 server looks (not in CMake). Without `OUT` it builds into `build_inkling/`; a relative `OUT` is taken from the caller's
-directory; `LIB=0` builds only `ink_run`. Flags that must not change: no `--use_fast_math`, no `-march`, sm_86 only. The
+directory; `LIB=0` builds only `ink_run`. Flags that must not change: no `--use_fast_math`, no `-march`, sm_86 by default (opt-in Turing: `SM75=1` or `ARCH=sm_75` adds `-arch=sm_75 -DQE_SM75_PORT=1`; see `tools/tengine/INKLING_SM75_PORT.md`). The
 script checks `k_q8tc` / `k_q8w` / `k_dec8` for register spills: a spill warning is a speed loss to fix.
 
 ## Flags
@@ -66,4 +66,4 @@ script checks `k_q8tc` / `k_q8w` / `k_dec8` for register spills: a spill warning
 - `logprobs`: `qe_logits_capture` goes behind `qe_start_begin`; such a slot steps one row without drafts and `qe_logits_read` has row 0 only.
   Penalties change `h.logits`, so the kept row is read before them.
 - `*.inc` pieces are members of `Engine::Impl`: code moved out of the struct (or into it) changes meaning.
-- `kernels/prefill.cuh` must stay self-contained: include nothing but `engine.h`.
+- `kernels/prefill.cuh` must stay self-contained: include nothing but `engine.h` (under `QE_SM75_PORT` only it also includes `src/common/kernels/cuda_compat.cuh` at file scope).

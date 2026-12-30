@@ -115,7 +115,16 @@
     bool cmp_on = getenv("INK_ATTN_CMP") != nullptr;
     bool ustat = getenv("INK_USTAT") != nullptr;
     int bres2_min = getenv("INK_BR2MIN") ? atoi(getenv("INK_BR2MIN")) : 8;   // [ink-b-bres2] two-phase bres of row steps from T rows (A/B 132: off; k2-k6 verify lose 0.1-0.3 ms with it)
+#ifdef QE_SM75_PORT
+    // sm_75: k_bresZ_go's non-2 branch launches k_bresZ4<4> (73,728 B > 65,536 B opt-in max); default and clamp to 2.
+    int bres2_tt = getenv("INK_BR2TT") ? atoi(getenv("INK_BR2TT")) : 2;     // tokens per phase-B block (z) on sm_75
+    if (bres2_tt != 2) {
+        fprintf(stderr, "[ink] sm_75: INK_BR2TT=%d falls back to 2 (k_bresZ4<4> needs 73,728 B smem > 65,536 B)\n", bres2_tt);
+        bres2_tt = 2;
+    }
+#else
     int bres2_tt = getenv("INK_BR2TT") ? atoi(getenv("INK_BR2TT")) : 4;     // tokens per phase-B block (z)
+#endif
     int bres2_ttr = getenv("INK_BR2TR") ? atoi(getenv("INK_BR2TR")) : 4;    // tokens per phase-B block (router)
     float* XZ = nullptr;
     int rpw_min = getenv("INK_RPW") ? atoi(getenv("INK_RPW")) : 5;   // [ink-bres-rpw] verify router bres with 2 experts per warp from this k
