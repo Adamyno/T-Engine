@@ -4,7 +4,7 @@
 set -euo pipefail
 
 MOD="$(cd "$(dirname "$0")/.." ; pwd)"
-BUILD_DIR="${BUILD_DIR:-/home/adam/Code/tengine-dflash2-work/build/cpu_tests}"
+BUILD_DIR="${BUILD_DIR:-/tmp/dfl2_cpu_tests}"
 DATA_DIR="${DATA_DIR:-$MOD/tests/data}"
 
 mkdir -p "$BUILD_DIR"

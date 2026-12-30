@@ -2,7 +2,7 @@
 // Pure C++17, CPU only, no CUDA headers.
 //
 // Grounded in:
-// - /mnt/Data/Models/TensorFold/NemoChonk-Nano-95B-A7B-DFlash2/config.json (server, verified)
+// - <drafter-model-dir>/config.json (server, verified)
 // - TensorFold reference zig/src/families/nemochonk/dflash2_config.zig (global_window = 16384, ring alignment 128)
 // - T-Engine src/models/mistral5/engine.h (target H = 3072, VOCAB = 262144, 40 blocks).
 #pragma once

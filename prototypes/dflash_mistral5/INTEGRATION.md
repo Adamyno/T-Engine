@@ -30,7 +30,7 @@ All engine changes below are **proposed diffs** (unified diff text only). CUDA k
 Run tests on laptop CPU:
 
 ```bash
-bash /home/adam/Code/tengine-dflash2-work/repo/prototypes/dflash_mistral5/tests/run_cpu_tests.sh
+bash prototypes/dflash_mistral5/tests/run_cpu_tests.sh
 ```
 
 Measured result: all stages pass (syntax-only with `-Wall -Wextra -Werror`, `-O3` release suites including `DFL2_BIG_SMOKE=1` real-geometry forward+selector, and `-fsanitize=address,undefined` suites).
@@ -97,7 +97,7 @@ Two real bugs in the loader were caught and fixed by these tests during developm
 
 Cross-checked against:
 1. TensorFold (`ashhart/TensorFold`): `dflash2_forward.zig` (`absorbRows`/`encodeRoundImpl`), `nc_dflash2.cu` (`nc_df2_embed`, `nc_df2_norm`, `nc_df2_norm16`, `nc_df2_conv`, `nc_df2_conv_add_norm`, `nc_df2_prep`, `nc_df2_attend`, `nc_df2_walk`), `dflash2_probs.zig`, `selector.zig`, `taps.zig`, `forward.zig`.
-2. llama.cpp on server (`/mnt/Data/llama_cpp_src`, and diff-verified `/tmp/llama_dflash2_src` which only adds target `t_layer_inp` capture in `src/models/nemochonk.cpp`):
+2. llama.cpp on server (`<llama-cpp-src-dir>`, and diff-verified `/tmp/llama_dflash2_src` which only adds target `t_layer_inp` capture in `src/models/nemochonk.cpp`):
    `src/models/dflash2.cpp` (`build_dflash2_conv` lines 66-113, `build_dflash2_selector` lines 117-207), `src/models/dflash.cpp` (`build_inject_inp` 312-328, `build_inject` 424-465, `build_layers` 526-666, `build_logits` 668-695), `common/speculative.cpp` (`common_speculative_impl_draft_dflash2` 1692-1853).
 
 Our CPU reference (`DrafterModel`) and `walk_selector` match both references at the following exact points (and are unit-tested against an independent implementation):
@@ -176,7 +176,7 @@ For absorbed target tap rows `taps` (`[rows, 5*3072]`) at positions `start_pos +
 
 Three trees were inspected read-only (line numbers below verified on each named tree):
 
-| File (relative to `src/models/mistral5/`) | Server sm75 `/tmp/tengine_fn_sm75_src` | Server integrated `/mnt/Data/tengine_integrated_build` | Public clone `22cc076...` (local) |
+| File (relative to `src/models/mistral5/`) | Server sm75 `/tmp/tengine_fn_sm75_src` | Server integrated `<integrated-build-dir>` | Public clone `22cc076...` (local) |
 | --- | --- | --- | --- |
 | `engine.h` | SHA256 `96bcdabd...` (same bytes in all three) | same bytes | same bytes |
 | `step_taps.cuh` | SHA256 `08f9b670...` (same bytes in all three) | same bytes | same bytes |
@@ -718,7 +718,7 @@ Strictly to be run later by an authorized session on Turing (`sm_75`) with expli
      - For each tap slot `s` (`block b = Taps::at[s]`), independently combine the dumped 3-stream `out` (`out[((s*3 + st)*3072 + i)]`) with `nmix` coefficients (`c = sigmoid(read_logit)` from `L[b+1].mix` / `out`) and `nw` and `1/sqrt(mean(v^2)+1e-5)` on CPU and check `max_abs_err < 1e-3` relative (`bf16` `nw` exact). Also cross-check `dflash2_last_step_taps` against `m5_tap_from_rrec_row` on identical raw `R` bytes (`< 1e-5` — same formula!).
      - Verify uncommitted rows (`commit` with `n < rows_of_seq`) do not leak into drafter lane after our absorb-after-commit rule: absorb only committed `0..n-1` rows and verify `lane.ctx_end == next_pos(seq)` and target greedy text identical to plain `step()` greedy text.
 3. **Drafter CPU-vs-GPU forward parity on captured real target taps** (before hooking proposals into `round`):
-   - Load BF16 weights on CPU (`load_drafter_weights_safetensors` on server SSD path `/mnt/Data/Models/TensorFold/NemoChonk-Nano-95B-A7B-DFlash2/model.safetensors`, validated 81 tensors by our loader) into CPU `DrafterModel` (`kFp32` and `kBf16Tensor`).
+   - Load BF16 weights on CPU (`load_drafter_weights_safetensors` on server SSD path `<drafter-model-dir>/model.safetensors`, validated 81 tensors by our loader) into CPU `DrafterModel` (`kFp32` and `kBf16Tensor`).
    - Feed the captured real target taps (`dflash2_last_step_taps`) for context positions `[0, anchor_pos)` and run `absorb_context` on CPU vs GPU `DrafterRunner` absorb -> compare context K/V and `draft_block` `final_h` (`[16][3072]`) and top-32 `(tval, tid)` per slot:
      - `kFp32` CPU reference vs GPU BF16 MMA kernels: expect small logit deviations (BF16 inputs) -> check top-k overlap and selector proposals; compare `kBf16Tensor` CPU mode vs GPU for tightest match (bf16 rounding points in our `kBf16Tensor` mirror `nc_df2` rounding sites).
    - Selector check: given identical `(tval, tid, hp)` arrays (dumped from GPU or injected via `LogitProvider`/test hook), GPU selector walk `toks` and `conf` must match our CPU `walk_selector` token-for-token (`conf` within `1e-5`).
@@ -728,7 +728,7 @@ Strictly to be run later by an authorized session on Turing (`sm_75`) with expli
 5. **Acceptance and speed measurement**:
    - Measure acceptance histogram (`SpecStats::hist` at `engine.h:108`: index `n-1` = accepted drafts), mean accepted length, drafter pass time vs verify time (`SpecStats::secs`, per-step timers).
    - Tune adaptive depth cost table (`HostOptions::step_ms_by_rows` from measured verify `step(rows)` ms vs row count and drafter block pass ms — note m5 `Depth` adds `pass()` drafter pass cost in `more()` (`step_mtp.cuh:256`) whereas our `choose_depth_marginal_gain` accounts for per-draft row cost `step(d+2) - step(d+1)`; when drafter block pass has a fixed cost `block_ms` per pass regardless of `depth` (DFlash2 runs one parallel block pass, unlike MTP's sequential passes at `step_mtp.cuh:372-391`!), **the marginal cost of extra DFlash2 drafts is ONLY the target verify `step` row marginal cost — drafter pass cost is paid once per round and is NOT multiplied per draft!** Our `choose_depth_marginal_gain` correctly charges only `row_ms` per additional draft (not drafter pass ms per draft) — highlight this as an important advantage of DFlash2 parallel block drafting over autoregressive MTP chains (`m5::Depth` includes `c.pass()` in `more()` for MTP sequential passes, `step_mtp.cuh:256`, while DFlash2 needs no per-draft drafter pass!). That is a strong architectural point grounded in source.
-   - Compare against reference llama.cpp DFlash2 acceptance from `/mnt/Data/dflash2_ref/fixed_dflash2_k4.log` (`n_max=4` mean accepted length ~2.7-2.95, acceptance rates ~0.36-0.51 in those runs) and verify `k=4` (`depth=4`, `n_min=0`, `p_min=0`) proposals behave in the same ballpark when target taps match.
+   - Compare against reference llama.cpp DFlash2 acceptance from `<reference-k4-log>` (`n_max=4` mean accepted length ~2.7-2.95, acceptance rates ~0.36-0.51 in those runs) and verify `k=4` (`depth=4`, `n_min=0`, `p_min=0`) proposals behave in the same ballpark when target taps match.
 
 ---
 

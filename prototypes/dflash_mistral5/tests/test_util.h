@@ -92,7 +92,7 @@ inline std::string resolve_data_dir(int argc, char** argv) {
     if (argc > 1) cands.push_back(std::string(argv[1]));
     cands.push_back("tests/data");
     cands.push_back("prototypes/dflash_mistral5/tests/data");
-    cands.push_back("/home/adam/Code/tengine-dflash2-work/repo/prototypes/dflash_mistral5/tests/data");
+    cands.push_back("tests/data");
     for (const auto& c : cands) {
         std::ifstream f(c + "/config.json");
         if (f.good()) return c;
