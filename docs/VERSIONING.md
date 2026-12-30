@@ -35,9 +35,10 @@ Confirmed engine families for `v1.0.0` (`src/models/` mapping and owner decision
 | Owner-added planned engine | `inkling` | **Inkling (mandatory for `v1.0.0`)** | `#21` |
 | Big models (post-M1) | `dsv4` | DeepSeek V4 / V4.1 (including `DeepSeek-V4.1-Flash-1214`) | `#7` |
 | Big models (post-M1) | `glm` | GLM (GLM-5.4 target) | `#17` |
-| Big models (post-M1) 
 
-**Still pending owner confirmation (not required for `v1.0.0` unless confirmed):** `q27` and `gptoss` secondary upstream engine modules in `src/models/`. (`inkling` was confirmed on 2026-12-29 and moved into the mandatory list above; `Qwen3.8-Flash-Next` was also confirmed mandatory with elevated priority.)
+- **Owner decision pending (`glm` / `#17`):** source audit confirms `src/models/glm` currently loads **`GLM-5.3-Flash` (`glm5_next`, H=4096, 45 layers, 288 experts)**, whereas the target column above lists `GLM-5.4`. Keeping `GLM-5.4` vs aligning the gate to the implemented `GLM-5.3-Flash` module is pending explicit owner decision (details and RAM/storage constraints in `#17`).
+
+**Still pending owner confirmation (not required for `v1.0.0` unless confirmed):** `q27` and `gptoss` secondary upstream engine modules in `src/models/`. (`inkling` was confirmed on 2026-12-29 and moved into the mandatory list above; `Qwen3.8-Flash-Next` was also added with elevated priority (its `v1.0.0` gate is measurement-conditional, as below).)
 
 ## Conditional `1.0.0` engine placement (owner rule)
 
