@@ -420,7 +420,10 @@
         CU(cudaMemset(ACNT, 0, (NQ + MROW * NKV) * 4));
         CU(cudaHostAlloc((void**)&hpos, 64, 0));
         XZ = F((size_t)3 * MROW * 2 * H);
+        // sm_75: k_bresZ4<4> needs 4*2*H*4 = 73,728 B dynamic smem, above Turing's 65,536 B opt-in max (never used on sm_75).
+#ifndef QE_SM75_PORT
         CU(cudaFuncSetAttribute(k_bresZ4<4>, cudaFuncAttributeMaxDynamicSharedMemorySize, 4 * 2 * H * 4));
+#endif
         ZB = F(3 * C * GR); SC = F(C * NE); RFP = F((size_t)MROW * RF_NB * NE); RFS = F(MROW * RF_NB); M48 = F((size_t)MROW * 4 * (LOOP1 - LOOP0) * H); BMAX = F(2 * (V / 16 + 16));
         {   // split partials: row steps need MROW x TB_NSX slots per head; the CUDA-core prefill path PSPLIT
             const size_t ps = pf_psplit() && !tps ? (size_t)PSPLIT : (size_t)MROW * TB_NSX;   // [ink-tp-dec1] TP ranks: decode rows only

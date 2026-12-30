@@ -4,7 +4,13 @@ bool pfx = !(getenv("INK_PFX") && atoi(getenv("INK_PFX")) == 0);   // grouped ex
 __half *pX16 = nullptr, *pH16 = nullptr;
 float *pY = nullptr, *pPW = nullptr;
 int *pPENT = nullptr, *pOFF = nullptr, *pUNITS = nullptr, *pNU = nullptr;
+#ifdef QE_SM75_PORT
+// sm_75: k_pattn needs pf::PA_SMEM (89,088 B with PA_PIPE=1) > Turing's 65,536 B opt-in max, so pfat stays false
+// even if INK_PFATT=1 (prefill uses the PSPLIT CUDA-core attention; TP falls back to per-token steps).
+bool pfat = (pf::PA_SMEM <= 65536) && !(getenv("INK_PFATT") && atoi(getenv("INK_PFATT")) == 0);
+#else
 bool pfat = !(getenv("INK_PFATT") && atoi(getenv("INK_PFATT")) == 0);   // tensor-core prefill attention
+#endif
 bool pfmg = !(getenv("INK_PFMG") && atoi(getenv("INK_PFMG")) == 0);   // tensor-core message gates (hi/lo)
 bool pcmp = getenv("INK_PATTN_CMP") != nullptr;   // compare with the fp32 CUDA-core kernels (slow)
 __half* pProjT[NL] = {};
@@ -149,10 +155,13 @@ void pf_alloc(int C) {
     CU(cudaFuncSetAttribute(pf::k_xg<0, 2, 1, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::xg_smem<0, 2>(I)));
     CU(cudaFuncSetAttribute(pf::k_xg<1, 2, 0, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::xg_smem<1, 2>(H)));
     CU(cudaFuncSetAttribute(pf::k_xg<1, 2, 1, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::xg_smem<1, 2>(I)));
+    // sm_75: k_pattn (pf::PA_SMEM = 89,088 B) cannot fit Turing's 65,536 B opt-in smem; skip its attributes (k_xg above fits).
+#ifndef QE_SM75_PORT
     CU(cudaFuncSetAttribute(pf::k_pattn<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
     CU(cudaFuncSetAttribute(pf::k_pattn<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
     CU(cudaFuncSetAttribute(pf::k_pattn<false, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
     CU(cudaFuncSetAttribute(pf::k_pattn<true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
+#endif
     {   // projT (fp16 [REL][DREL]) per layer; bf16 -> fp16 is exact for normal fp16 magnitudes (count the others)
         long long inex = 0;
         for (int l = 0; l < NL; l++) {

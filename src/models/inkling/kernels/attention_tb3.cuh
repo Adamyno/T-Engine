@@ -37,8 +37,16 @@ __global__ void __launch_bounds__(128, 3) k_attn_tb3(const __grid_constant__ A_a
         const int slot = A.ring ? kk % A.cap : kk;
         const char* sp = (const char*)(src + ((size_t)kvh * A.cap + slot) * HD) + hh * 128;
 #pragma unroll
+#ifdef QE_SM75_PORT
+        for (int i = 0; i < 8; i++) ::qe::cuda_compat::copy_to_shared<16>(sb + sw16(rI, hh * 8 + i), sp + 16 * i, 16u);
+#else
         for (int i = 0; i < 8; i++) asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(sb + sw16(rI, hh * 8 + i)), "l"(sp + 16 * i));
+#endif
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_commit();
+#else
         asm volatile("cp.async.commit_group;" ::: "memory");
+#endif
     };
     // 16-key steps kb0 + 16 s, warp w takes s = w mod 4 (a rule of the chunk only); steps wholly below klo are skipped
     int s0 = (klo - kb0) >> 4;
@@ -89,7 +97,11 @@ __global__ void __launch_bounds__(128, 3) k_attn_tb3(const __grid_constant__ A_a
     for (int j = 0; j < 16; j++) o[j][0] = o[j][1] = o[j][2] = o[j][3] = 0.f;
     for (int base = bfirst; base <= khi; base += 64) {
         const bool nxt = base + 64 <= khi;
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_wait<1>();
+#else
         asm volatile("cp.async.wait_group 1;" ::: "memory");
+#endif
         __syncwarp();
         float s[2][4] = {{0.f, 0.f, 0.f, 0.f}, {0.f, 0.f, 0.f, 0.f}};
 #pragma unroll
@@ -181,8 +193,13 @@ __global__ void __launch_bounds__(128, 3) k_attn_tb3(const __grid_constant__ A_a
                 o[j][3] *= cfB;
             }
         }
+#ifdef QE_SM75_PORT
+        if (nxt) ::qe::cuda_compat::copy_wait<1>();
+        else ::qe::cuda_compat::copy_wait<0>();
+#else
         if (nxt) asm volatile("cp.async.wait_group 1;" ::: "memory");
         else asm volatile("cp.async.wait_group 0;" ::: "memory");
+#endif
         __syncwarp();
         const uint32_t pa0 = pack_h2(p[0][0], p[0][1]), pa2 = pack_h2(p[1][0], p[1][1]);
         const uint32_t pa1 = ONE ? 0u : pack_h2(p[0][2], p[0][3]), pa3 = ONE ? 0u : pack_h2(p[1][2], p[1][3]);
@@ -199,7 +216,11 @@ __global__ void __launch_bounds__(128, 3) k_attn_tb3(const __grid_constant__ A_a
         __syncwarp();
         if (nxt) issue(base + 64, vsb, Vc_);
     }
+#ifdef QE_SM75_PORT
+    ::qe::cuda_compat::copy_wait<0>();
+#else
     asm volatile("cp.async.wait_group 0;" ::: "memory");
+#endif
     __syncthreads();   // K / V tiles dead: their space holds the per-warp partials [4][16][HD] fp32 (32 KB)
     float (*sacc)[15][HD] = (float (*)[15][HD])&kvb[0][0][0];
     static_assert(4 * 15 * HD * 4 + 2 * 4 * 16 * 4 <= sizeof(kvb), "partials fit");

@@ -16,7 +16,13 @@ CXX=${CXX:-$(command -v g++-15 || command -v g++)}
 # reproducible builds: nvcc through cmake/nvcc_repro.sh (setarch -R + fixed temp names; QE_REPRO_CUDA=0: plain)
 NVCC=nvcc   # the script has changed to src/models/inkling/ above; a tree without cmake/ (Docker stage) uses plain nvcc
 [ -f ../../../cmake/nvcc_repro.sh ] && NVCC="sh ../../../cmake/nvcc_repro.sh nvcc"
+# Opt-in Turing (sm_75) build: SM75=1, ARCH=sm_75 or ARCHS=sm_75 uses -arch=sm_75 -DQE_SM75_PORT=1.
+# With SM75 / ARCH / ARCHS unset the original sm_86 NV line below is used verbatim.
+if [ "${SM75:-0}" = "1" ] || [ "${ARCH:-}" = "sm_75" ] || [ "${ARCHS:-}" = "sm_75" ]; then
+NV="$NVCC -O3 -std=c++20 -arch=sm_75 -DQE_SM75_PORT=1 -ccbin $CXX ${EXTRA:-}"
+else
 NV="$NVCC -O3 -std=c++20 -arch=sm_86 -ccbin $CXX ${EXTRA:-}"
+fi
 # [dyn-slots-r4] the driver API (cuMem*: src/common/memory_vmm.h); the toolkit's stub libcuda lets a driverless build stage link
 CUSTUB="-L$(dirname "$(command -v nvcc)")/../lib64/stubs"
 $NV -lineinfo -Xcompiler -O3 -c engine.cu -o $OUT/ink.o

@@ -84,7 +84,11 @@ __global__ void __launch_bounds__(32 * W, MINB) k_tcx(const __grid_constant__ A_
             const int r = idx / UC, u = idx % UC, off = c * SBC + u * 16;
             if (off < RBC) {
                 const uint32_t d = (uint32_t)__cvta_generic_to_shared(&scod[st][r][tcx_swz<FMT, SUB>(r, u) * 16]);
+#ifdef QE_SM75_PORT
+                ::qe::cuda_compat::copy_to_shared<16>(d, cg + (size_t)r * RBC + off, 16u);
+#else
                 asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(d), "l"(cg + (size_t)r * RBC + off));
+#endif
             }
         }
     };
@@ -133,12 +137,20 @@ __global__ void __launch_bounds__(32 * W, MINB) k_tcx(const __grid_constant__ A_
             lds(s);
             sts(s);
         }
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_commit();
+#else
         asm volatile("cp.async.commit_group;" ::: "memory");
+#endif
     }
     if (NS - 1 < NCH) lds(NS - 1);
 #pragma unroll 1
     for (int c = 0; c < NCH; c++) {
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_wait<NS - 2>();
+#else
         asm volatile("cp.async.wait_group %0;" ::"n"(NS - 2) : "memory");
+#endif
         __syncthreads();
         // stage c + NS - 1: codes by cp.async now; its scales (loaded in the previous iteration) stored now, the next
         // stage's scales loaded into registers (consumed >= 2 barriers later)
@@ -146,7 +158,11 @@ __global__ void __launch_bounds__(32 * W, MINB) k_tcx(const __grid_constant__ A_
             ldc(c + NS - 1, (c + NS - 1) % NS);
             sts((c + NS - 1) % NS);
         }
+#ifdef QE_SM75_PORT
+        ::qe::cuda_compat::copy_commit();
+#else
         asm volatile("cp.async.commit_group;" ::: "memory");
+#endif
         if (c + NS < NCH) lds(c + NS);
         const int st = c % NS;
 #pragma unroll

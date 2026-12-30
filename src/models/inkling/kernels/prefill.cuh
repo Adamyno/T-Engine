@@ -18,6 +18,10 @@
 
 #include "../engine.h"
 
+#ifdef QE_SM75_PORT
+#include "../../../common/kernels/cuda_compat.cuh"   // QE_SM75_PORT-only ::qe::cuda_compat helpers (file scope)
+#endif
+
 namespace ink {
 namespace pf {
 
@@ -32,24 +36,45 @@ constexpr int GQ_ = NQ / NKV;   // block: weight rows, slots, k per stage
 
 __device__ __forceinline__ void cpa16(void* s, const void* g, int src) {   // src = 16 or 0 (zero fill)
     const unsigned sa = (unsigned)__cvta_generic_to_shared(s);
+#ifdef QE_SM75_PORT
+    // sm_75: synchronous 16 B store; src is 16 (copy) or 0 (zero-fill, no global read) at every call site.
+    ::qe::cuda_compat::copy_to_shared<16>(sa, g, (unsigned)src);
+#else
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" ::"r"(sa), "l"(g), "r"(src));
+#endif
 }
 __device__ __forceinline__ void cpa4(void* s, const void* g) {
     const unsigned sa = (unsigned)__cvta_generic_to_shared(s);
+#ifdef QE_SM75_PORT
+    ::qe::cuda_compat::copy_to_shared<4>(sa, g, 4u);
+#else
     asm volatile("cp.async.ca.shared.global [%0], [%1], 4;" ::"r"(sa), "l"(g));
+#endif
 }
+#ifdef QE_SM75_PORT
+__device__ __forceinline__ void cpa_commit() { ::qe::cuda_compat::copy_commit(); }
+#else
 __device__ __forceinline__ void cpa_commit() { asm volatile("cp.async.commit_group;" ::: "memory"); }
+#endif
 template <int N>
+#ifdef QE_SM75_PORT
+__device__ __forceinline__ void cpa_wait() { ::qe::cuda_compat::copy_wait<N>(); }
+#else
 __device__ __forceinline__ void cpa_wait() { asm volatile("cp.async.wait_group %0;" ::"n"(N) : "memory"); }
+#endif
 
 __device__ __forceinline__ void ldm4(uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3, const void* p) {
     const unsigned a = (unsigned)__cvta_generic_to_shared(p);
     asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0,%1,%2,%3}, [%4];" : "=r"(r0), "=r"(r1), "=r"(r2), "=r"(r3) : "r"(a));
 }
 __device__ __forceinline__ void mma16(float* c, const uint32_t* a, uint32_t b0, uint32_t b1) {
+#ifdef QE_SM75_PORT
+    ::qe::cuda_compat::mma_fp16(c[0], c[1], c[2], c[3], a[0], a[1], a[2], a[3], b0, b1);
+#else
     asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
                  : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
                  : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 __device__ __forceinline__ uint32_t hmul2u(uint32_t a, uint32_t b) {
     __half2 r = __hmul2(*(const __half2*)&a, *(const __half2*)&b);
@@ -397,16 +422,32 @@ struct PaM {
     static constexpr int v = M_;
 };
 __device__ __forceinline__ void mb_init(uint64_t* b, int n) {
+#ifdef QE_SM75_PORT
+    // sm_75: 32-bit shared phase word at b; expected count = n arrivals per phase, initial open phase = 0.
+    // k_pattn already runs __syncthreads() right after mb_init before any arrival.
+    ::qe::cuda_compat::barrier_init((unsigned)__cvta_generic_to_shared(b), (unsigned)n);
+#else
     asm volatile("mbarrier.init.shared.b64 [%0], %1;" ::"r"((unsigned)__cvta_generic_to_shared(b)), "r"(n) : "memory");
+#endif
 }
 __device__ __forceinline__ void mb_arrive(uint64_t* b) {
+#ifdef QE_SM75_PORT
+    // k_pattn calls this for lane 0 only after __syncwarp() (one arrival per warp, count 12 = 12 warps).
+    ::qe::cuda_compat::barrier_arrive((unsigned)__cvta_generic_to_shared(b));
+#else
     asm volatile("{ .reg .b64 st; mbarrier.arrive.shared.b64 st, [%0]; }" ::"r"((unsigned)__cvta_generic_to_shared(b)) : "memory");
+#endif
 }
 __device__ __forceinline__ void mb_wait(uint64_t* b, int par) {
     const unsigned a = (unsigned)__cvta_generic_to_shared(b);
+#ifdef QE_SM75_PORT
+    // Matches PTX parity-wait semantics: phase par is complete once the current open-phase bit != par.
+    while (!::qe::cuda_compat::barrier_ready(a, (unsigned)par)) { }
+#else
     unsigned ok = 0;
     while (!ok)
         asm volatile("{ .reg .pred p; mbarrier.test_wait.parity.shared.b64 p, [%1], %2; selp.u32 %0, 1, 0, p; }" : "=r"(ok) : "r"(a), "r"(par) : "memory");
+#endif
 }
 __device__ __forceinline__ uint32_t h2pack(float a, float b) {
     const __half2 v = __floats2half2_rn(a, b);
@@ -822,9 +863,13 @@ __device__ __forceinline__ void hilo(float a, float b, uint32_t& hi, uint32_t& l
     lo = *(const uint32_t*)&l;
 }
 __device__ __forceinline__ void mmab(float* c, const uint32_t* a, uint32_t b0, uint32_t b1) {
+#ifdef QE_SM75_PORT
+    ::qe::cuda_compat::mma_bf16(c[0], c[1], c[2], c[3], a[0], a[1], a[2], a[3], b0, b1);
+#else
     asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
                  : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
                  : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 constexpr int MG_KC = 64;   // k columns per staged weight chunk
 __global__ void __launch_bounds__(128) k_pmgz(const __grid_constant__ PMg a) {
