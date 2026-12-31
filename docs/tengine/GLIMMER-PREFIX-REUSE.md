@@ -13,7 +13,15 @@ The fix preserves the matched live window while stowing the source. It completes
 | Base with new cases | 4 failed, 6 passed |
 | Fixed | 10 passed |
 
-Representative 54K immediate-copy case: base FAILED (probe=54683, reused=146, rows=54544); fixed OK (probe=54683, reused=54683, rows=7). The original reply can still be resumed after the edit. Existing deterministic store cases also passed (`glimmer_store_unit 0`); randomized and full repository CTest suites were not run.
+Representative 54K immediate-copy case: base FAILED (probe=54683, reused=146, rows=54544); fixed OK (probe=54683, reused=54683, rows=7). The original reply can still be resumed after the edit. The full native conversation-store suite passed (200 randomized runs, 5,324 prompts, 14,599 verified cache windows, no incorrect or stale windows and no bad runs).
+
+## Other upstream checks
+
+The Glimmer order, vision, basis and exit units, archive order and slot policy passed through native CTest. The pool unit passed in a direct native build with the repository's Windows POSIX shim. The cards unit passed standalone without the SM75 flag; with the flag, the unchanged older-generation rejection assertion fails because this port admits SM75 cards. The full store suite used a direct native build.
+
+Model-free Python parser, scheduling, turn-key and loop-guard checks passed (some tokenizer/template subchecks skipped), as did the Glimmer forced-close and format parser checks.
+
+The canonical Linux Docker CPU suite could not be completed on this Windows machine: Docker/GCC were unavailable and native CMake encountered unrelated POSIX/linker failures. Converter and metadata-dependent tests also encountered Windows/dependency limitations. Mock-server tests were blocked by GCC; the Python server was not modified. The maintainer's Linux reference output and alternating 1/4-conversation timing matrix remain to be run. No claim of a clean full upstream suite.
 
 ## Real model check
 
