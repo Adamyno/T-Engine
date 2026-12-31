@@ -19,7 +19,7 @@ Our bench rig has 3× modded RTX 2080 Ti **22 GB** cards, while many community c
 
 | Model | Fits 10,800 MiB? | Peak VRAM receipt | Decode on 11 GB budget | Decode on 22 GB 1-card (uncapped) | Host RAM needed |
 |---|---|---|---:|---:|---|
-| **Mistral 5 Nano (MoE 95B/7B, `NG=1`)** | **Yes** (`oom=0`) | **9,594 MiB** (`9,604` `mtp=3`) | **21.7 t/s** (`mtp=0`, w=12), **32.8 t/s** (`mtp=3`, w=12) | 55.6–59.0 t/s (`mtp=0`, w=12) | ~44.8 GiB pinned (~50 GiB free) |
+| **Mistral 5 Nano (MoE 95B/7B, `NG=1`)** | **Yes** (`oom=0`) | **9,638 MiB** (tuned) | **21.7 t/s** (`mtp=0`, w=12), **34.8 t/s** (tuned `mtp=3`, w=12) | 55.6–59.0 t/s (`mtp=0`, w=12) | ~44.8 GiB pinned (~50 GiB free) |
 | **Qwen4-35B-A3B (KF4, `qfn`)** | **Yes** (`oom=0`) | **10,376 MiB** | **~18.3 t/s** median (`54.71 ms/step`, ctx 4096, `k=0`, gen 64) | ~23.8 t/s (`41.99 ms`, ctx 32768) | ~11.9 GB cold experts + pinned buffers |
 | **Inkling-2-Mini (MoE 26.4B/3.4B)** | **No — OOM** | 10,691 MiB then `cudaMalloc req 324 MiB` OOM | — | 75.4 t/s non-draft / 95.0 DSpark | — (weights ~19 GB VRAM-only; needs 22 GB+ modded / 24 GB) |
 | **Muse Glimmer 30B (dense INT4)** | **No** | — | — | — | dense 16.05 GB weights > 11 GB; engine has no dense layer offload; needs 22 GB+ card |
@@ -37,6 +37,20 @@ Layout on the simulated 11 GB card: `1298` expert-group slots on card (**2.02 Gi
 | `w=12`, `mtp=5` | 32.3 t/s (2.286 tok/step) | 119 t/s | 9,594 MiB | no further gain |
 
 `M5_LANE_WORKERS=12` stays optimal (the AVX-512 step lane saturates at 16 threads); DSpark/MTP spec decode recovers ~half the lost speed under the 11 GB budget.
+
+**11 GB tuning ladder (`code_py`, `gen=192`, `mtp=3`):**
+
+| Setting | Expert slots | Decode | Peak VRAM | Note |
+|---|---:|---:|---:|---|
+| baseline `w=12, mtp=0` | 1,298 | 21.7 t/s | 9,594 MiB | — |
+| `mtp=3` | 1,298 | 32.8 t/s | 9,604 MiB | +51 % |
+| `mtp=3 --kv ram` | 1,298 | 32.7 t/s | 9,652 MiB | neutral (K/V on card only ~0.08 GB) |
+| `M5_COLD_KEEP_GB=1.0` | 1,582 | 33.9 t/s | 10,260 MiB | frees post-load reserve 2.38 → 1.75 GiB |
+| `M5_COLD_KEEP_GB=0.5` | 1,904 | 34.8 t/s | 10,774 MiB | tight margin |
+| `M5_COLD_KEEP_GB=1.0 --chunk 1024` | 1,582 | 33.9 t/s | 9,124 MiB | `--chunk 1024` saves >1 GiB peak |
+| **`M5_COLD_KEEP_GB=0.5 --chunk 1024`** | **1,904** | **34.8 t/s** | **9,638 MiB** | **11 GB optimum** |
+
+`M5_COLD_KEEP_GB` overrides the default `one_after()` reserve (2.38 GiB of buffers/graphs/staging) with a fixed value + 0.75 GiB pool reserve, giving the expert slots more VRAM; `--chunk 1024` shrinks the prompt staging so the peak stays comfortably below the 10,800 MiB budget. `w=16/24` gave no gain (21.7/21.4 t/s at `mtp=0`), `mtp=5` was slightly worse than `mtp=3` (32.3 vs 32.8 t/s).
 
 ### Qwen4-35B-A3B under 11 GB budget (1 card)
 

@@ -60,7 +60,61 @@
       "reference_22gb_1card_uncapped_tps": {
         "code_py_mtp0_w12": 55.6,
         "hu_math_mtp0_w12": 59.0
-      }
+      },
+      "tuned_11gb_best": {
+        "args": "--mtp 3 --ctx 16384 --chunk 1024, M5_COLD_KEEP_GB=0.5, M5_LANE_WORKERS=12",
+        "slots_on_card": 1904,
+        "decode_tps_code_py": 34.8,
+        "peak_allocated_mib": 9638.0,
+        "oom_count": 0
+      },
+      "tuning_ladder_11gb_code_py": [
+        {
+          "setting": "w=12 mtp=0",
+          "slots": 1298,
+          "tps": 21.7,
+          "peak_mib": 9594.0
+        },
+        {
+          "setting": "w=12 mtp=3",
+          "slots": 1298,
+          "tps": 32.8,
+          "peak_mib": 9604.0
+        },
+        {
+          "setting": "w=12 mtp=3 --kv ram",
+          "slots": 1298,
+          "tps": 32.7,
+          "peak_mib": 9652.0,
+          "note": "neutral; K/V on card was only ~0.08 GB"
+        },
+        {
+          "setting": "M5_COLD_KEEP_GB=1.0 mtp=3",
+          "slots": 1582,
+          "tps": 33.9,
+          "peak_mib": 10260.0
+        },
+        {
+          "setting": "M5_COLD_KEEP_GB=0.5 mtp=3",
+          "slots": 1904,
+          "tps": 34.8,
+          "peak_mib": 10774.0,
+          "note": "tight margin"
+        },
+        {
+          "setting": "M5_COLD_KEEP_GB=1.0 --chunk 1024 mtp=3",
+          "slots": 1582,
+          "tps": 33.9,
+          "peak_mib": 9124.0,
+          "note": "--chunk 1024 saves >1 GiB peak"
+        },
+        {
+          "setting": "M5_COLD_KEEP_GB=0.5 --chunk 1024 mtp=3 (BEST)",
+          "slots": 1904,
+          "tps": 34.8,
+          "peak_mib": 9638.0
+        }
+      ]
     },
     "qwen4_35b_a3b_kf4": {
       "fits_11gb": true,

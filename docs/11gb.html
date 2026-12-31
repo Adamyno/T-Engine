@@ -42,9 +42,9 @@
     <div class="banner banner-info"><b>Method:</b> <code>libvram_cap.so</code> reports <code>total = 11,264 MiB</code> and a hard usable budget of <b><code>10,800 MiB</code></b> (≈ 464 MiB reserved for CUDA context/driver overhead), interposes <code>cudaMalloc*</code>, <code>cudaFree*</code>, <code>cudaMemGetInfo</code>, <code>cuMemAlloc_v2</code>/<code>cuMemFree_v2</code>, <code>cuMemGetInfo_v2</code> and VMM <code>cuMemCreate</code>/<code>cuMemRelease</code> (device location only — host/host-NUMA pinned expert tiers pass through uncounted). Every run produces a JSON receipt with <code>peak_allocated_mib</code>, <code>oom_count</code> and <code>within_budget</code>. Simulated budget with per-run receipts — <b>not</b> a physical 11 GB card measurement; the test card runs PCIe Gen3 x16, the same bus class as a stock RTX 2080 Ti.</div>
 
     <div class="grid-4">
-      <div class="card"><div class="kpi-val c">32.8 t/s</div><div class="kpi-lbl">Mistral 5 Nano under the 11 GB budget (<code>mtp=3</code>, <code>w=12</code>; <code>mtp=0</code>: 21.7 t/s) · peak <b>9,604 MiB</b></div></div>
+      <div class="card"><div class="kpi-val c">34.8 t/s</div><div class="kpi-lbl">Mistral 5 Nano under the 11 GB budget (tuned: <code>M5_COLD_KEEP_GB=0.5</code>, <code>--chunk 1024</code>, <code>mtp=3</code>, <code>w=12</code>; <code>mtp=0</code>: 21.7 t/s) · peak <b>9,638 MiB</b></div></div>
       <div class="card"><div class="kpi-val v">18.3 t/s</div><div class="kpi-lbl">Qwen4-35B-A3B under 11 GB (median step 54.71 ms, ctx 4096, <code>k=0</code>) · peak <b>10,376 MiB</b></div></div>
-      <div class="card"><div class="kpi-val">9,594 MiB</div><div class="kpi-lbl">Mistral 5 Nano peak allocation inside the 10,800 MiB ceiling · <code>oom_count: 0</code></div></div>
+      <div class="card"><div class="kpi-val">9,638 MiB</div><div class="kpi-lbl">Mistral 5 Nano tuned peak allocation inside the 10,800 MiB ceiling (1,904 expert slots) · <code>oom_count: 0</code></div></div>
       <div class="card"><div class="kpi-val">2 / 4</div><div class="kpi-lbl">Models fit 11 GB (Mistral 5 Nano, Qwen4) · Inkling-2-Mini (≈19 GB weights) and Muse Glimmer 30B dense (16.05 GB) need 22 GB+</div></div>
     </div>
 
@@ -52,7 +52,7 @@
     <div class="table-wrap"><table>
       <thead><tr><th>Model</th><th>Fits 10,800 MiB?</th><th class="num">Peak VRAM receipt</th><th class="num">Decode on 11 GB budget</th><th class="num">Decode on 22 GB 1-card (uncapped)</th><th>Host RAM needed</th></tr></thead>
       <tbody>
-        <tr><td><b>Mistral 5 Nano</b> (MoE 95B/7B, <code>NG=1</code>)</td><td><b>Yes</b> (<code>oom=0</code>)</td><td class="num"><b>9,594 MiB</b> (9,604 <code>mtp=3</code>)</td><td class="num"><b>32.8 t/s</b> (<code>mtp=3</code>), 21.7 t/s (<code>mtp=0</code>)</td><td class="num">55.6–59.0 t/s (<code>mtp=0</code>)</td><td>~44.8 GiB pinned (~50 GiB free)</td></tr>
+        <tr><td><b>Mistral 5 Nano</b> (MoE 95B/7B, <code>NG=1</code>)</td><td><b>Yes</b> (<code>oom=0</code>)</td><td class="num"><b>9,638 MiB</b> (tuned)</td><td class="num"><b>34.8 t/s</b> (tuned <code>mtp=3</code>), 21.7 t/s (<code>mtp=0</code>)</td><td class="num">55.6–59.0 t/s (<code>mtp=0</code>)</td><td>~44.8 GiB pinned (~50 GiB free)</td></tr>
         <tr><td><b>Qwen4-35B-A3B</b> (KF4, <code>qfn</code>)</td><td><b>Yes</b> (<code>oom=0</code>)</td><td class="num"><b>10,376 MiB</b></td><td class="num"><b>~18.3 t/s</b> (54.71 ms/step, ctx 4096, <code>k=0</code>)</td><td class="num">~23.8 t/s (41.99 ms, ctx 32768)</td><td>~11.9 GB cold experts + pinned buffers</td></tr>
         <tr><td><b>Inkling-2-Mini</b> (MoE 26.4B/3.4B)</td><td><b>No — OOM</b></td><td class="num">10,691 MiB → OOM (324 MiB req)</td><td class="num">—</td><td class="num">75.4 t/s non-draft / 95.0 DSpark</td><td>— (≈19 GB weights are VRAM-only; needs 22 GB+ modded / 24 GB)</td></tr>
         <tr><td><b>Muse Glimmer 30B</b> (dense INT4)</td><td><b>No</b></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>dense 16.05 GB weights &gt; 11 GB; engine has no dense layer offload; needs 22 GB+ card</td></tr>
@@ -71,9 +71,13 @@
         <tr><td><code>w=24</code>, <code>mtp=0</code></td><td class="num">21.4 t/s</td><td class="num">142 t/s</td><td class="num">9,594 MiB</td><td>slightly worse</td></tr>
         <tr><td><b><code>w=12</code>, <code>mtp=3</code></b></td><td class="num"><b>32.8 t/s</b> (2.233 tok/step)</td><td class="num">119 t/s</td><td class="num"><b>9,604 MiB</b></td><td><b>+51 % — 11 GB optimum</b></td></tr>
         <tr><td><code>w=12</code>, <code>mtp=5</code></td><td class="num">32.3 t/s (2.286 tok/step)</td><td class="num">119 t/s</td><td class="num">9,594 MiB</td><td>no further gain</td></tr>
+        <tr><td><code>M5_COLD_KEEP_GB=1.0</code>, <code>mtp=3</code></td><td class="num">33.9 t/s</td><td class="num">119 t/s</td><td class="num">10,260 MiB</td><td>1,582 slots (+22 %)</td></tr>
+        <tr><td><code>M5_COLD_KEEP_GB=0.5</code>, <code>mtp=3</code></td><td class="num">34.8 t/s</td><td class="num">119 t/s</td><td class="num">10,774 MiB</td><td>1,904 slots, tight</td></tr>
+        <tr><td><code>M5_COLD_KEEP_GB=1.0</code>, <code>--chunk 1024</code>, <code>mtp=3</code></td><td class="num">33.9 t/s</td><td class="num">119 t/s</td><td class="num">9,124 MiB</td><td>same speed, >1 GiB lower peak</td></tr>
+        <tr><td><b><code>M5_COLD_KEEP_GB=0.5</code>, <code>--chunk 1024</code>, <code>mtp=3</code></b></td><td class="num"><b>34.8 t/s</b></td><td class="num">119 t/s</td><td class="num"><b>9,638 MiB</b></td><td><b>1,904 slots — 11 GB optimum</b></td></tr>
       </tbody>
     </table></div>
-    <p style="color:var(--muted);font-size:13.5px;"><code>M5_LANE_WORKERS=12</code> stays optimal (the AVX-512 step lane saturates at 16 threads); DSpark/MTP speculative decode recovers about half of the lost speed under the 11 GB budget.</p>
+    <p style="color:var(--muted);font-size:13.5px;"><code>M5_LANE_WORKERS=12</code> stays optimal (the AVX-512 step lane saturates at 16 threads); DSpark/MTP speculative decode recovers about half of the lost speed under the 11 GB budget. Freeing the 2.38 GiB post-load reserve with <code>M5_COLD_KEEP_GB=0.5</code> grows the expert slots 1,298 → 1,904 (+47 %) and decode 32.8 → <b>34.8 t/s</b>; <code>--chunk 1024</code> cuts the peak by &gt;1 GiB with no speed loss (peak 9,638 MiB). <code>--kv ram</code> was neutral (K/V on card is only ~0.08 GB at ctx 16384).</p>
 
     <h2>Qwen4-35B-A3B under 11 GB (1 card)</h2>
     <ul class="clean">
