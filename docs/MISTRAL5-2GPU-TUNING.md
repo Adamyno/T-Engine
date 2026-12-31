@@ -132,3 +132,13 @@ With 3×22 GB = 66 GB VRAM **all experts stay in VRAM** (no host expert tier), e
 | ctx 512k, split KV, `mtp=3`, gen 128 | **315.7 t/s** (2.098 tok/step) |
 | ctx 512k, `--kv ram`, `mtp=3`, gen 128 | 294.9 t/s |
 | **3-card server, 2 slots × 512k** (`M5_KV=ram M5_KV_RAM_TOKENS=2M M5_SLOTS=2 M5_ROWS=8 --max-ctx 524288`) | pool **1,950,720 tokens** (9.5 GB host RAM as fills, 0.83 GB index rows/card + 158 MB cache), `max_num_seqs 2`, served 524,288/conv; 2 concurrent 92-token replies **0.364 / 0.389 s wall** → **~500 t/s aggregate** (2-card: 0.82–0.86 s, ~219 t/s) |
+
+## 7. Vision (images) on the 3-card server — enabled and verified
+
+The `mistral5` vision encoder (Pixtral-form, 1.67B params, 3.34 GB weights) was enabled on the 3-card server:
+
+- Requirements in the server venv: **`torch`** (2.11.0+cu128, CUDA 12.8 build) and **`safetensors`** (0.8.0); `pillow` and `numpy` were already present.
+- Wrapper: `--vision 1` (default). llama-swap entry capabilities: **`in: [text, image]`**, `out: [text]`.
+- Memory: weights are preloaded into pinned host RAM (~3.34 GB) at startup; VRAM is borrowed from the KV pool only while an image is being encoded. After the first image the encoder keeps **~52 MB** on the vision card (GPU2, default `cuda:last`); text-only decode is unaffected.
+- Verified end-to-end through llama-swap (`:8090`, `:8090/upstream/<model>/v1/chat/completions`): 640×480 PNG (red circle + white "42" on blue) → *"The circle is red, and the number written is 42."* — `wall 1.44 s`, `prompt 469 tokens`, `completion 78 tokens`.
+- Up to 1540×1540 px per image (~3,080 tokens); several images per request are encoded together; images in conversation history are cached (`image_store`). Video analysis via Hermes sends extracted frames as images (works now); the model has **no audio input**.
