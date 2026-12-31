@@ -16,7 +16,11 @@ DI void bar_team(int team, int warps) { asm volatile("bar.sync %0, %1;" ::"r"(te
 // Groups of copies, the same in every tile (empty ones count too), so that the number of younger ones is a constant: {K of tile j, its scales and token bits, the addresses of tile j + A}, {V of j}
 template <bool RAW, int R, int J, int TEAM = 1> __global__ void __launch_bounds__(J * TEAM * 32) k_pf_attn_hl(const __grid_constant__ PfAttnH p) {   // a block per SM
     using S = HcSm<RAW, R, J, TEAM>;
+#if defined(M5_SM75) && M5_SM75
+    static_assert(R % 2 == 1 && R >= 3 && S::WB * J <= 65536 && (TEAM == 1 || TEAM == 2));   // [m5-sm75] Turing opt-in shared memory limit (SM_SHARED)
+#else
     static_assert(R % 2 == 1 && R >= 3 && S::WB * J <= 101376 && (TEAM == 1 || TEAM == 2));
+#endif
     extern __shared__ __align__(16) char smem[];
     const int lane = threadIdx.x & 31, g = lane >> 2, t = lane & 3, warp = threadIdx.x >> 5, team = warp / TEAM, me = warp % TEAM;
     char* sm = smem + team * S::WB;

@@ -94,3 +94,5 @@ Generated from the code by the maintainer; do not edit by hand. Every environmen
 | `QE_RESERVE_GB` | user | 1 | `state.cuh:166` |  | GB kept free per card beside the K/V pool, "0.8,2,0.8"; default 0.75 GiB, 1.25 on a card that drives a display |
 
 88 switches (27 user-facing, 61 internal or test), 122 reads.
+
+- `PFX_LISTS` / `M5_PF_X` bit `1<<24` (`attend_few`, `k_pf_attn_hl`): **off on sm_75 builds** (`M5_SM75`) — those kernels need 84-99 KB of shared memory while Turing has 64 KB; they are compiled out and every chunk falls back to `k_pf_attn_h` (HSm, Turing-adjusted W=2/4). For older builds without this guard set `M5_PF_X=65527` (default without `PFX_LISTS`) on 3-card Turing.

@@ -93,7 +93,12 @@ constexpr int PFX_ORDER = 4096, PFX_AHEAD = 8192;       // experts in host RAM (
 constexpr int PFX_SMALL = 1 << 14;                       // short pieces (Prefill::small): pulls by a kernel; measured on three cards only
 constexpr int PFX_UNITS = 1 << 15;                       // the owner's shared w2 + latent up with units of two sizes (Prefill::listed); made for and measured on three cards of 82 SMs, others do without
 constexpr int PFX_LISTS = 1 << 24;                       // attention over a long history with few jobs in a form of its own (Prefill::attend_few), three cards only
-constexpr int PFX_DEF = 1 | 2 | 4 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | PFX_ORDER | PFX_AHEAD | ng_pick(0, 0, PFX_SMALL | PFX_UNITS | PFX_LISTS, 0);   // Prefill::xmode
+#if defined(M5_SM75) && M5_SM75
+constexpr int PFX_LISTS_DEF = 0;                         // [m5-sm75] k_pf_attn_hl needs 84-99 KB of shared memory; Turing has 64 KB (SM_SHARED)
+#else
+constexpr int PFX_LISTS_DEF = PFX_LISTS;
+#endif
+constexpr int PFX_DEF = 1 | 2 | 4 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | PFX_ORDER | PFX_AHEAD | ng_pick(0, 0, PFX_SMALL | PFX_UNITS | PFX_LISTS_DEF, 0);   // Prefill::xmode
 bool Engine::Impl::pf_owner() const { return cfg.link16 && cfg.exp8 && cfg.chunk > 0 && env_int("M5_PF_X", PFX_DEF) & 4; }
 // load_own.cuh: whole matrices are of use to this prefill
 bool Engine::Impl::own_can() const {                      // (M5_PF_X without 512, 1024 and 2048 is the old form: it needs the slices and the larger buffers, so nothing whole is loaded for it unless 8 keeps room for both)
@@ -1098,6 +1103,9 @@ struct Engine::Impl::Prefill {
     // Three cards only (G): on two and four it was neither run nor measured, so it is not in their libraries and the switch does nothing
     template <int G> bool attend_few(int r, Card& k, const PfAttnH& p) {
         if constexpr (G == 3) {
+#if defined(M5_SM75) && M5_SM75
+            return false;                                // [m5-sm75] k_pf_attn_hl needs 84-99 KB of shared memory (SM_SHARED is 64 KB here): fall back to k_pf_attn_h (HSm, adjusted for Turing)
+#else
             const int n = grid(p.jobs, sms(r));
             if (!(xmode & PFX_LISTS) || n > (k.raw ? 2 : 4)) return false;
             if (k.raw) { if (n <= 1) attend_as<true, 11, 1, 2>(r, k, p); else attend_as<true, 5, 2, 2>(r, k, p); }
@@ -1105,6 +1113,7 @@ struct Engine::Impl::Prefill {
             else if (n <= 2) attend_as<false, 11, 2, 2>(r, k, p);
             else attend_as<false, 5, 4>(r, k, p);
             return true;
+#endif
         }
         return false;
     }
