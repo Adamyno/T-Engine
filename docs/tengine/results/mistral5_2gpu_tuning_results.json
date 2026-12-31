@@ -1,0 +1,212 @@
+{
+  "title": "Mistral 5 Nano (NemoChonk 95B-A7B) on 2-card NVLink pair — T-Engine mistral5 NG=2 tuning and 2-slot 512k server",
+  "status": "verified on sm_75 hardware, main-identical mistral5 sources (md5 of src/models/mistral5 matches main: bc18ab05036f34b46361e27dfb11e61f)",
+  "hardware": {
+    "gpus": "2x modded RTX 2080 Ti 22 GB on the NVLink pair (GPU1<->GPU2), PCIe x16/x8, fixed 205 W per-card power limit",
+    "cpu": "i9-7980XE (18C/36T, AVX2/AVX-512 no VNNI)",
+    "host_ram_gb": 125,
+    "power_limit_note": "Intentionally fixed at ~205 W per card for thermal stability; never changed for any run."
+  },
+  "tengine_ng2_cli": {
+    "p2p": "peer access between all 2 GPUs (SM store/load/copy engine probe 45.1/45.1/47.1 GB/s, host-staged 3.8 GB/s)",
+    "prefill_pp2048": {
+      "tokens": 2106,
+      "ms": 629.1,
+      "tok_s": 3348,
+      "keep_gb": 1.0
+    },
+    "decode_ctx16384_mtp3_gen192_code_py": {
+      "keep_4p0_default": {
+        "tps": 127.9,
+        "engine_gib": 17.28,
+        "free_gib": 3.95,
+        "host_experts_per_layer": 233
+      },
+      "keep_1p0": {
+        "tps": 189.2,
+        "engine_gib": 20.23,
+        "free_gib": 1.0
+      },
+      "keep_0p5": {
+        "tps": 204.5,
+        "engine_gib": 20.78,
+        "free_gib": 0.46,
+        "tokens_per_step": 2.341
+      }
+    },
+    "decode_ctx16384_mtp_variants_keep0p5": {
+      "mtp0_code_py": 163.4,
+      "mtp3_hu_math": 155.8
+    },
+    "decode_ctx524288_split_kv_keep_sweep_mtp3_gen128": {
+      "4.0": {
+        "tps": 119.7,
+        "free_gib": 2.44
+      },
+      "3.0": {
+        "tps": 136.3,
+        "free_gib": 1.46
+      },
+      "2.5": {
+        "tps": 146.3,
+        "free_gib": 1.02
+      },
+      "2.25": {
+        "tps": 154.6,
+        "free_gib": 0.69
+      },
+      "2.0": {
+        "tps": 157.8,
+        "free_gib": 0.48
+      },
+      "1.5": {
+        "tps": 165.0,
+        "free_gib": 0.04,
+        "note": "works but razor-thin margin"
+      },
+      "1.0_and_below": {
+        "rc": 1,
+        "error": "cannot allocate the pool, 1.50 GiB (step_pool.cuh:108)"
+      }
+    },
+    "decode_ctx524288_ram_kv_keep_sweep_mtp3_gen128": {
+      "2.0": {
+        "tps": 157.4,
+        "free_gib": 1.41
+      },
+      "1.5": {
+        "tps": 165.7,
+        "free_gib": 0.98
+      },
+      "1.0": {
+        "tps": 176.6,
+        "free_gib": 0.43
+      },
+      "0.75": {
+        "tps": 186.7,
+        "free_gib": 0.21,
+        "best_cli_512k": true
+      },
+      "0.5": {
+        "rc": 1,
+        "error": "cannot allocate 0.02 GiB (21.26 GiB in use by the engine)"
+      }
+    },
+    "ctx_393216_384k": {
+      "accepted": "any integer token count up to 1048576 (parser accepts 262144, 384K, 1M); 393216 = 384*1024 is divisible by 2048",
+      "split_kv": {
+        "2.0": 158.2,
+        "1.5": 166.3,
+        "1.25": 173.0,
+        "1.0_and_below": "OOM pool 1.14 GiB"
+      },
+      "ram_kv": {
+        "1.0": 176.1,
+        "0.5": "OOM"
+      },
+      "verdict": "no meaningful speed gain vs 512k in ram mode (index-row VRAM only ~0.08 GB smaller); in split mode smaller ctx allows lower keep (173.0 vs 157.8 t/s) but ram mode still faster (186.7 t/s at 512k)"
+    }
+  },
+  "tengine_ng2_server_2slot_512k": {
+    "cmd": "QE_DEVICES=1,2 M5_KV=ram M5_KV_RAM_TOKENS=2M M5_SLOTS=2 M5_ROWS=8 M5_LANE_WORKERS=12 M5_COLD_KEEP_GB=1.6 server/run.sh <port> --model <mistral5-dir> --max-ctx 524288",
+    "api": {
+      "max_model_len": 524288,
+      "max_num_seqs": 2,
+      "kv_cache": "ram"
+    },
+    "keep_2p0": {
+      "pool_tokens": 1765376,
+      "index_rows_gb_per_card": 1.12,
+      "row_cache_mb": 158,
+      "served_per_conv": 524288,
+      "host_experts_per_layer": 188,
+      "pinned_host_gib": 8.19,
+      "two_concurrent_wall_s": [
+        0.873,
+        0.918
+      ],
+      "agg_tps": "~210-214"
+    },
+    "keep_1p75": {
+      "pool_tokens": 1380352,
+      "index_rows_gb_per_card": 0.89,
+      "two_concurrent_wall_s": [
+        0.837,
+        0.88
+      ],
+      "agg_tps": "~215"
+    },
+    "keep_1p6": {
+      "pool_tokens": 1187840,
+      "index_rows_gb_per_card": 0.77,
+      "row_cache_mb": 158,
+      "served_per_conv": 524288,
+      "host_experts_per_layer": 179,
+      "pinned_host_gib": 7.8,
+      "two_concurrent_wall_s": [
+        0.818,
+        0.859
+      ],
+      "agg_tps": "~219",
+      "verdict": "best 2x512k config: pool 1.19M >= 2x524288=1.05M with 139k spare"
+    },
+    "keep_1p0": {
+      "pool_tokens": 40960,
+      "index_rows_gb_per_card": 0.07,
+      "served_per_conv": 32768,
+      "verdict": "pool collapses because index rows need VRAM; not viable for 512k"
+    },
+    "host_ram_per_position_bytes": 4752,
+    "parking": "T-Engine M5_KV=ram keeps all K/V rows of the whole pool in host RAM from the start (pinned as it fills, ~4.75 GB per 1M tokens), VRAM holds index rows for every position in the pool + small row cache (158 MB/card); rows are read from host RAM during compute. 2x512k fits simultaneously in the shared pool (1.19M tokens) -> no parking/eviction needed. Server also keeps a host-RAM conversation archive (~76-86 GiB)."
+  },
+  "strata_nemochonk_comparison": {
+    "engine": "strata-nemochonk 0.1.84, same BF16-MXFP4 GGUF + MTP d2 + lookup, ctx 524288, kv q8_0, elastic",
+    "gpu0_1_peer_direct": {
+      "load_s": 48.4,
+      "pp_512_2048_4096": [
+        537.53,
+        696.32,
+        688.41
+      ],
+      "tg_512_2048_4096": [
+        84.18,
+        81.41,
+        88.53
+      ],
+      "p2p": 0,
+      "host_ram_gib": 25.46
+    },
+    "nvlink_peer_direct_gpu1_2": {
+      "load_s": 23.64,
+      "pp_512_2048_4096": [
+        598.44,
+        679.06,
+        673.68
+      ],
+      "tg_512_2048_4096": [
+        99.29,
+        88.85,
+        86.88
+      ],
+      "p2p": 0,
+      "host_ram_gib": 25.46
+    },
+    "nvlink_pipeline_gpus2": {
+      "load_s": 19.59,
+      "pp_512_2048_4096": [
+        379.48,
+        412.38,
+        408.04
+      ],
+      "tg_512_2048_4096": [
+        88.9,
+        75.22,
+        82.24
+      ],
+      "p2p": 1,
+      "host_ram_gib": 46.22
+    },
+    "http_server": "total_slots: 1 (single-threaded accept loop) -> no parallel slots; multi-conversation via --conversation-cache-mib parking (DSA K/V + indexer-K rows copied to host RAM, restored on continuation)"
+  },
+  "dynamic_keep_note": "M5_COLD_KEEP_GB is a static env today (2-card default 4 GiB). An automatic mode could compute keep = KV pool requirement for ctx + row cache + 0.75 GiB reserve + small margin; measured minimums: 512k split keep>=1.5 (recommend 2.0), 384k split keep>=1.25 (recommend 1.5), 512k ram 2-slot keep=1.6 gives 1.19M-token pool (>=2x512k). Not implemented yet."
+}

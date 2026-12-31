@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's new — T-Engine</title>
+  <meta name="description" content="T-Engine updates and release notes: v0.1.0 pre-release — Mistral 5 Nano 2-card NVLink tuning, Inkling sm_75 prefill breakthrough, 11 GB RTX 2080 Ti simulated VRAM budget profile.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="What's new — T-Engine">
+  <meta property="og:description" content="T-Engine v0.1.0 pre-release: Mistral 5 Nano 2-card NVLink tuning, Inkling sm_75 prefill breakthrough, 11 GB budget profile.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="topology.html">Topology</a>
+        <a href="news.html" class="active">News</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">Updates · releases · benchmark news</span>
+      <h1>What's new in T-Engine</h1>
+      <p class="lead">Release highlights and new verified Turing (<code>sm_75</code>) benchmark results. Watch the repository's <a href="https://github.com/Adamyno/T-Engine/releases" target="_blank" rel="noopener"><b>Releases</b></a> to get notified of every new version. All measurements use the fixed <b>205 W per-card power limit</b>.</p>
+    </section>
+
+    <div class="banner banner-ok"><b>🎉 v0.1.0 pre-release is out</b> — the first public Turing baseline tag. <a href="https://github.com/Adamyno/T-Engine/releases/tag/v0.1.0" target="_blank" rel="noopener"><b>Release notes →</b></a> (marked Pre-release per <a href="https://github.com/Adamyno/T-Engine/blob/main/docs/VERSIONING.md" target="_blank" rel="noopener">VERSIONING.md</a>; <code>v1.0.0</code> will be the first full <i>Latest</i> release once all planned engines run on <code>sm_75</code>).</div>
+
+    <h2>2026-12-31 — v0.1.0 pre-release highlights</h2>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Mistral 5 Nano on 2 cards (NVLink pair): T-Engine beats Strata — and serves 2 parallel 512k slots</h3>
+      <p>With our own <code>mistral5</code> engine (<code>NG=2</code>) on the NVLink pair (GPU1↔GPU2, P2P 45.1 GB/s):</p>
+      <div class="grid-4">
+        <div class="card"><div class="kpi-val">3,348 t/s</div><div class="kpi-lbl">2-card prefill (2,106 tokens) — <b>4.9×</b> Strata's 679 t/s</div></div>
+        <div class="card"><div class="kpi-val c">204.5 t/s</div><div class="kpi-lbl">2-card decode, ctx 16k, <code>M5_COLD_KEEP_GB=0.5</code>, MTP 3 (vs 127.9 t/s default keep; Strata peer-direct 86.9–99.3 t/s)</div></div>
+        <div class="card"><div class="kpi-val v">186.7 t/s</div><div class="kpi-lbl">2-card decode at ctx 512k with <code>--kv ram</code> + <code>keep=0.75</code> (split-KV best safe: 157.8 t/s at keep 2.0)</div></div>
+        <div class="card"><div class="kpi-val">2 × 512k</div><div class="kpi-lbl">parallel slots in the T-Engine server (1.19M-token shared KV pool, <b>~219 t/s aggregate</b>; Strata server has 1 slot)</div></div>
+      </div>
+      <ul class="clean">
+        <li><b>keep sweep</b> at ctx 512k: <code>4.0</code> → 119.7 t/s · <code>3.0</code> → 136.3 · <code>2.5</code> → 146.3 · <code>2.25</code> → 154.6 · <code>2.0</code> → <b>157.8</b> (0.48 GiB free) · <code>1.5</code> → 165.0 (0.04 GiB, too tight) · ≤1.0 → OOM (<code>pool 1.50 GiB</code>).</li>
+        <li><b>384k ctx</b> (<code>--ctx 393216</code>, any token count is accepted): split 173.0 t/s at keep 1.25; <code>--kv ram</code> 176.1 t/s at keep 1.0 — <b>no meaningful gain over 512k</b> (index-row VRAM only ~0.08 GB smaller); 512k + <code>--kv ram</code> + keep 0.75 is faster (186.7 t/s).</li>
+        <li><b>2 parallel 512k slots:</b> <code>M5_KV=ram M5_KV_RAM_TOKENS=2M M5_SLOTS=2 M5_ROWS=8 M5_COLD_KEEP_GB=1.6 --max-ctx 524288</code> → shared pool <b>1,187,840 tokens</b> (≥ 2×524,288 with 139k spare), 2 concurrent replies 0.82–0.86 s wall (~107–112 t/s each, <b>~219 t/s aggregate</b>), no parking needed. (<code>keep=1.0</code> collapses the pool to 40,960 tokens because index rows need VRAM.)</li>
+      </ul>
+      <p><a class="btn btn-primary" href="MISTRAL5-2GPU-TUNING.md">Full Mistral 5 2-card tuning notes →</a> <a class="btn" href="tengine/results/mistral5_2gpu_tuning_results.json">Raw JSON</a> <a class="btn" href="models.html">Models →</a></p>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h3 style="margin-top:0;">Inkling 2 Mini on Turing (<code>sm_75</code>): tensor-core prefill breakthrough</h3>
+      <ul class="clean">
+        <li>Root causes fixed: harness <code>INK_PFX=0</code> override removed; <code>QE_SM75_PORT</code> single-buffer <code>k_pattn</code> (<code>PA_NB=1</code>, <code>PA_PIPE=0</code>, <code>PA_SMEM = 54,272 B</code> ≤ 65,536 B Turing opt-in) enables <code>pfat</code> and unlocks grouped expert <code>pfx</code> on TP.</li>
+        <li>CLI prefill (<code>int8</code>): 1 card <b>~198 → ~1,355 t/s</b> (~6.8–7.1×), 2-card NVLink TP <b>~103 → ~2,567 t/s</b> (~22–25×); greedy <b>96/96 exact</b> across 1-card/TP/prefill paths; <code>INK_PATTN_CMP</code> rel L2 ~1.1e-4 vs fp32.</li>
+        <li>Live HTTP: 43,225-token cold prompt <code>HTTP 200</code> in <b>18.78 s</b> (TP2, 2,404 t/s engine prefill, 256K served) / 36.29 s (1 card, 65,504 served). 11 GB budget: OOM (≈19 GB weights in VRAM; needs 22 GB+).</li>
+      </ul>
+      <p><a class="btn" href="inkling.html">Inkling on sm_75 →</a> <a class="btn" href="INKLING-SM75-BENCHMARKS.md">Notes</a></p>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h3 style="margin-top:0;">Single 11 GB RTX 2080 Ti — simulated VRAM budget profile</h3>
+      <ul class="clean">
+        <li>New <code>libvram_cap.so</code> <code>LD_PRELOAD</code> budget simulator (hard 10,800 MiB device cap, per-run peak receipts; host-RAM expert tiers pass through uncounted).</li>
+        <li><b>Mistral 5 Nano</b> fits: tuned <b>34.8 t/s</b> (<code>M5_COLD_KEEP_GB=0.5</code>, <code>--chunk 1024</code>, MTP 3, 1,904 expert slots, peak 9,638 MiB, ~45 GiB pinned host RAM). <b>Qwen4-35B-A3B</b> fits: ~18.3 t/s (peak 10,376 MiB). <b>Inkling-2-Mini</b> and <b>Muse Glimmer 30B dense</b> do not fit 11 GB.</li>
+      </ul>
+      <p><a class="btn" href="11gb.html">11 GB profile →</a> <a class="btn" href="VRAM11-SIM.md">Method</a></p>
+    </div>
+
+    <h2>How to follow updates</h2>
+    <ul class="clean">
+      <li><b>GitHub Releases</b> (this repository → Watch → Custom → Releases): every <code>v0.x</code> pre-release and <code>v1.0.0</code> shows up as a notification.</li>
+      <li><b>This page</b> (<code>news.html</code>) — highlights with links to the detailed pages.</li>
+      <li><a href="https://github.com/Adamyno/T-Engine/blob/main/CHANGELOG.md" target="_blank" rel="noopener"><b>CHANGELOG.md</b></a> — every verified measurement and documentation change, with honest maturity labels (<code>[verified sm_75]</code>, <code>[prototype]</code>, <code>[preliminary smoke]</code>, <code>[measured negative / neutral]</code>).</li>
+    </ul>
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div><strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a> (MIT License, copyright © 2026 Krzysztof Jagus).</div>
+        <div><a href="support.html">Support development</a> · <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a></div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">All measurements on physical Turing hardware under the fixed <b>205 W per-card power limit</b>. 11 GB results use an <code>LD_PRELOAD</code> VRAM budget simulator with per-run receipts. Source: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

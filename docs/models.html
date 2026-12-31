@@ -24,6 +24,7 @@
         <a href="quality.html">Quant Quality</a>
         <a href="porting.html">sm_75 Porting</a>
         <a href="topology.html">Topology</a>
+        <a href="news.html">News</a>
         <a href="support.html">Support</a>
       </nav>
       <div style="display:flex;gap:8px;align-items:center;">
@@ -89,6 +90,7 @@
     <ul class="clean">
       <li><b>Out-of-tree 2-GPU build (<code>NG=2</code>):</b> <code>OUT="$PWD/build/m5_ng2" ARCHS=75 NG=2 bash src/models/mistral5/build.sh</code> (on 2×22 GB least-used experts stay in host RAM automatically).</li>
       <li><b>Out-of-tree 3-GPU build (<code>NG=3</code>):</b> <code>OUT="$PWD/build/m5_ng3" ARCHS=75 NG=3 bash src/models/mistral5/build.sh</code> (on 3×22 GB = 66 GB VRAM the ~59 GiB weights fit on the GPUs).</li>
+      <li><b>2-card NVLink tuning (T-Engine <code>NG=2</code>, GPU1↔GPU2, fixed 205 W):</b> prefill <b>3,348 t/s</b> (4.9× Strata), decode <b>204.5 t/s</b> at ctx 16k with <code>M5_COLD_KEEP_GB=0.5</code> + MTP 3, <b>186.7 t/s</b> at ctx 512k with <code>--kv ram</code> + keep 0.75; 2 parallel 512k slots in the T-Engine server (1.19M-token shared KV pool, ~219 t/s aggregate). Full keep sweep &amp; 384k/512k comparison: <a href="MISTRAL5-2GPU-TUNING.md">Mistral 5 2-card tuning →</a> · <a href="news.html">What's new</a></li>
       <li><b>GPU unit tests verified on our RTX 2080 Ti (<code>sm_75</code>):</b> <code>tests/mistral5_sm75_compat_unit.cu</code> and shared <code>tests/cuda_compat_unit.cu</code> both exit <code>0</code> (<code>matrix products (fp16, bf16, u8s8, s8s8): OK</code>, <code>mismatches 0</code>, <code>cp16 copies: OK</code>).</li>
       <li><b><code>DmtryJS</code> reference on 2× CMP 50 HX (no P2P, PCIe host staging, <code>M5_MTP=0</code>):</b> ~121 t/s engine / ~105 t/s server decode, ~2,880 t/s engine prefill — <i>his hardware, not ours</i>. T-Engine NVLink (<code>1,2</code>), NVLink-less PCIe (<code>0,1</code>) and 3-card hybrid (<code>1,2,0</code> / <code>0,1,2</code>) measurements on our 3× RTX 2080 Ti are running and will be published here with exact protocol.</li>
     </ul>

@@ -24,6 +24,7 @@
         <a href="quality.html">Quant Quality</a>
         <a href="porting.html">sm_75 Porting</a>
         <a href="topology.html">Topology</a>
+        <a href="news.html">News</a>
         <a href="support.html">Support</a>
       </nav>
       <div style="display:flex;gap:8px;align-items:center;">
@@ -55,6 +56,7 @@
       </div>
     </section>
 
+    <div class="banner banner-ok" style="margin-bottom:10px;"><b>🎉 What's new — v0.1.0 pre-release:</b> Mistral 5 Nano 2-card NVLink tuning (<b>3,348 t/s</b> prefill, <b>204.5 t/s</b> decode at ctx 16k, <b>186.7 t/s</b> at 512k, <b>2×512k parallel slots</b> ~219 t/s aggregate), Inkling <code>sm_75</code> tensor-core prefill breakthrough, and the single 11 GB RTX 2080 Ti simulated budget profile. <a href="news.html"><b>What's new →</b></a> · <a href="https://github.com/Adamyno/T-Engine/releases/tag/v0.1.0" target="_blank" rel="noopener">Release v0.1.0</a></div>
     <div class="banner banner-info" style="margin-top:8px;margin-bottom:22px;">
       <b>🆕 New on the site — Multi-GPU Topology &amp; Community Benchmarks:</b> NVLink pair (<code>1,2</code>) vs NVLink-less PCIe pair (<code>0,1</code>) vs all 3 cards (<code>0,1,2</code>) vs hybrid <code>pp_prefill</code>/<code>pptp</code> layouts, bit-exactness across interconnects, and community port integrations from <code>DmtryJS</code> (Mistral 5 Nano included). <a href="topology.html" style="white-space:nowrap;"><b>Open Topology Benchmarks →</b></a>
       <div style="margin-top:7px;font-size:13px;">📋 Live project plan: <a href="https://github.com/Adamyno/T-Engine/issues/10"><b>Master Roadmap &amp; Tasks</b></a> · <a href="https://github.com/Adamyno/T-Engine/milestones">Milestones progress bars</a></div>
@@ -93,6 +95,14 @@
       <div class="card"><div class="kpi-val">22 GB</div><div class="kpi-lbl">Inkling-2-Mini (≈19 GB weights) and Muse Glimmer 30B dense (16.05 GB) need 22 GB+ modded cards — measured OOM at the 10.8 GiB budget</div></div>
     </div>
     <div class="banner banner-info" style="margin-top:10px;"><b>LD_PRELOAD VRAM budget simulator</b> (hard <code>10,800 MiB</code> device cap, per-run peak receipts, host-RAM expert tiers pass through uncounted, fixed 205 W power limit). <a href="11gb.html"><b>11 GB profile results &amp; method →</b></a> · <a href="VRAM11-SIM.md">Notes (Markdown)</a></div>
+    <h3>Mistral 5 Nano on 2 cards (NVLink pair) — our <code>mistral5</code> <code>NG=2</code> engine</h3>
+    <div class="grid-4">
+      <div class="card"><div class="kpi-val">3,348 t/s</div><div class="kpi-lbl">2-card prefill (2,106 tokens) — <b>4.9×</b> Strata's 679 t/s</div></div>
+      <div class="card"><div class="kpi-val c">204.5 t/s</div><div class="kpi-lbl">2-card decode, ctx 16k, <code>M5_COLD_KEEP_GB=0.5</code>, MTP 3 (Strata peer-direct: 86.9–99.3 t/s)</div></div>
+      <div class="card"><div class="kpi-val v">186.7 t/s</div><div class="kpi-lbl">2-card decode at ctx 512k, <code>--kv ram</code>, keep 0.75 (split-KV safe: 157.8 t/s at keep 2.0)</div></div>
+      <div class="card"><div class="kpi-val">2 × 512k</div><div class="kpi-lbl">parallel slots in the T-Engine server (1.19M-token shared KV pool, <b>~219 t/s aggregate</b>; Strata server: 1 slot)</div></div>
+    </div>
+    <div class="banner banner-info" style="margin-top:10px;"><b>Full tuning notes:</b> keep sweep (4.0 → 2.0 → 1.5 / OOM), 384k vs 512k ctx, <code>--kv ram</code> pool sizing, 2 parallel 512k slots (<code>M5_SLOTS=2 M5_ROWS=8 M5_COLD_KEEP_GB=1.6 --max-ctx 524288</code>). <a href="MISTRAL5-2GPU-TUNING.md"><b>Mistral 5 2-card tuning →</b></a> · <a href="tengine/results/mistral5_2gpu_tuning_results.json">Raw JSON</a></div>
     <h2>Why sm_75 is a different world</h2>
     <div class="card">
           <h3 style="margin-top:0;color:var(--accent);">Why sm_75 is a different world</h3>
