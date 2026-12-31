@@ -47,38 +47,16 @@ def build_app(gen: Generator, args):
             vprobe["running"] = False
 
     @app.get("/", include_in_schema=False)
-    async def root_landing():
-        """Landing page so reverse proxies (e.g. llama-swap /upstream/<model>/) show a page instead of 404.
-
-        Relative links work both directly (http://host:port/) and behind llama-swap's /upstream/<model>/ proxy."""
+    async def root_chat():
+        """Chat UI page served at / (also works behind llama-swap /upstream/<model>/)."""
         from fastapi.responses import HTMLResponse
         import html as _html
-        page = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>T-Engine \u00b7 __MODEL__</title>
-<style>
-body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1220;color:#e5e7eb;margin:0;padding:32px;line-height:1.5}
-.card{max-width:780px;margin:0 auto;background:#111827;border:1px solid #1f2937;border-radius:14px;padding:22px 24px}
-h1{font-size:20px;margin:0 0 6px}code{background:#1f2937;padding:2px 6px;border-radius:6px}
-a{color:#2dd4bf}pre{background:#0f172a;border:1px solid #1f2937;border-radius:10px;padding:14px;overflow:auto;font-size:12.5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:14px 0}
-.grid a{display:block;padding:10px 12px;border:1px solid #1f2937;border-radius:10px;background:#0f172a;text-decoration:none}
-small{color:#9ca3af}
-</style></head>
-<body><div class="card">
-<h1>T-Engine \u2014 __MODEL__</h1>
-<p>OpenAI-compatible server is running. This is the upstream landing page behind a reverse proxy (e.g. llama-swap <code>/upstream/&lt;model&gt;/</code>).</p>
-<div class="grid">
-<a href="v1/models">GET v1/models</a><a href="props">GET props</a><a href="health">GET health</a>
-<a href="openapi.json">GET openapi.json</a><a href="docs">API docs (Swagger)</a>
-</div>
-<p><small>Health: <span id="st">…</span> \u00b7 Monitoring dashboard (localhost only): see <code>metrics_port</code> in <code>props</code>.</small></p>
-<pre id="meta">loading\u2026</pre>
-<script>
-(async()=>{try{const m=await fetch("v1/models");meta.textContent=JSON.stringify(await m.json(),null,2)}catch(e){meta.textContent="error: "+e}
-try{const h=await fetch("health");st.textContent=JSON.stringify(await h.json())}catch(e){st.textContent="error"}})();
-</script>
-</div></body></html>"""
+        page_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "chat.html")
+        try:
+            with open(page_path, encoding="utf-8") as f:
+                page = f.read()
+        except OSError:
+            page = "<!doctype html><title>T-Engine · __MODEL__</title><h1>T-Engine · __MODEL__</h1>"
         return HTMLResponse(page.replace("__MODEL__", _html.escape(str(model_name))))
 
     @app.get("/health")
