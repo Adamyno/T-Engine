@@ -142,3 +142,7 @@ The `mistral5` vision encoder (Pixtral-form, 1.67B params, 3.34 GB weights) was 
 - Memory: weights are preloaded into pinned host RAM (~3.34 GB) at startup; VRAM is borrowed from the KV pool only while an image is being encoded. After the first image the encoder keeps **~52 MB** on the vision card (GPU2, default `cuda:last`); text-only decode is unaffected.
 - Verified end-to-end through llama-swap (`:8090`, `:8090/upstream/<model>/v1/chat/completions`): 640×480 PNG (red circle + white "42" on blue) → *"The circle is red, and the number written is 42."* — `wall 1.44 s`, `prompt 469 tokens`, `completion 78 tokens`.
 - Up to 1540×1540 px per image (~3,080 tokens); several images per request are encoded together; images in conversation history are cached (`image_store`). Video analysis via Hermes sends extracted frames as images (works now); the model has **no audio input**.
+
+### llama-swap entries added for the sm_75 server (2-card NVLink pair)
+
+The 2-card NG=2 setup above runs behind llama-swap as **`Mistral5-Nano-TEngine-2GPU-NVLink-2x512k`** (GPU1+GPU2 NVLink, 2 slots × 512k, `M5_KV=ram`, pool 1,187,840 tokens, `M5_COLD_KEEP_GB=1.6`, `--vision 1`, metrics dashboard `:9393`, chat UI at `/upstream/<model>/`). Verified: load 25.5 s, 2 concurrent requests 0.83–0.86 s, image test (red circle + "42") correct. The 3-card NG=3 twin is `Mistral5-Nano-TEngine-3GPU-2x512k` (sections 2–7). Note: for NG=2 the non-NVLink PCIe pair (GPU0+1, host-staged exchange) measured 4–16% faster than the NVLink pair in this build.
