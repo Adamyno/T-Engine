@@ -413,9 +413,17 @@ __device__ __forceinline__ float ex2a(float x) {   // 2^x, MUFU (rel. error ~2^-
 }
 constexpr int PA_KT = 32, PA_LD = HD + 8, PA_GW = 48;
 #ifndef PA_PIPE
+#ifdef QE_SM75_PORT
+#define PA_PIPE 0   // sm_75: synchronous register-prefetch loop (no cp.async mbarrier ring) with a single shared K/V buffer
+#else
 #define PA_PIPE 1
 #endif
+#endif
+#ifdef QE_SM75_PORT
+constexpr int PA_NB = 1;   // sm_75: one shared K/V tile buffer keeps PA_SMEM = 54,272 B <= 65,536 B Turing opt-in max
+#else
 constexpr int PA_NB = PA_PIPE ? 3 : 2;   // K/V tile buffers ([ink-pf-attn-mbar]: 3, warps drift up to one tile)
+#endif
 constexpr int PA_SMEM = PA_NB * 2 * PA_KT * PA_LD * 2 + 12 * 16 * PA_GW * 4;
 template <int M_>
 struct PaM {
@@ -619,7 +627,11 @@ __global__ void __launch_bounds__(384, 1) k_pattn(const __grid_constant__ A_patt
             fph ^= 1 << buf;
         }
 #else
+#ifdef QE_SM75_PORT
+        const int buf = 0, K0 = kbeg + it * PA_KT;   // sm_75: single shared K/V buffer (PA_NB == 1)
+#else
         const int buf = it & 1, K0 = kbeg + it * PA_KT;
+#endif
         if (it + 1 < ntile) gload(it + 1);
 #endif
         const bool live = wq0 <= wq1 && K0 <= wq1 && (!LOC || K0 + PA_KT - 1 >= wq0 - (WIN - 1));
@@ -759,10 +771,18 @@ __global__ void __launch_bounds__(384, 1) k_pattn(const __grid_constant__ A_patt
         buf = buf == 2 ? 0 : buf + 1;
         nb = nb == 2 ? 0 : nb + 1;
 #else
+#ifdef QE_SM75_PORT
+        if (it + 1 < ntile) {
+            __syncthreads();   // sm_75: every warp finished reading buffer 0 before overwriting it with prefetched tile it+1
+            sstore(0);
+        }
+        __syncthreads();       // sm_75: make buffer 0 writes visible to all warps before tile it+1 reads
+#else
         if (it + 1 < ntile) {
             sstore(buf ^ 1);   // the other buffer was last read in iteration it - 1 (before the barrier below it)
         }
         __syncthreads();
+#endif
 #endif
     }
     // finish: quad sums of l, sink, gate

@@ -416,9 +416,40 @@ def check_host_guards(ink_dir: Path, errors: list) -> None:
     kp = [i + 1 for i, l in enumerate(pf.splitlines()) if "cudaFuncSetAttribute(pf::k_pattn<" in l]
     if len(kp) != 4:
         errors.append(f"prefill_impl.inc: expected 4 k_pattn SetAttribute lines, found {len(kp)}")
-    for ln in kp:
-        if ln in pqe1:
-            errors.append(f"prefill_impl.inc:{ln}: k_pattn SetAttribute active under QE_SM75_PORT")
+    # Compute sm_75 PA_SMEM from the guarded kernel constants and verify Turing's 65,536 B opt-in ceiling,
+    # plus SetAttribute presence whenever smem exceeds the default 48 KiB launch limit.
+    import re as _re
+    ehd = (ink_dir / "engine.h").read_text(encoding="utf-8")
+    mhd = _re.search(r"\bHD\s*=\s*(\d+)", ehd)
+    pc_src = (ink_dir / "kernels" / "prefill.cuh").read_text(encoding="utf-8")
+    pc_lines = pc_src.splitlines()
+    pc_qe1, _ = preprocess_states(pc_src, True)
+    def _active_int_expr(prefix):
+        for i, l in enumerate(pc_lines):
+            if l.strip().startswith(prefix) and (i + 1) in pc_qe1:
+                rhs = l.split("=", 1)[1].split(";", 1)[0].strip()
+                return int(rhs, 0)
+        raise ValueError(f"no QE_SM75_PORT-active line starting with {prefix!r}")
+    try:
+        hd = int(mhd.group(1), 0) if mhd else 128
+        kt_m = next(l for l in pc_lines if "constexpr int PA_KT" in l and "PA_LD" in l)
+        vals = {k: int(v) for k, v in _re.findall(r"(PA_KT|PA_GW)\s*=\s*(\d+)", kt_m)}
+        pa_nb = _active_int_expr("constexpr int PA_NB")
+        pa_smem_sm75 = pa_nb * 2 * vals["PA_KT"] * (hd + 8) * 2 + 12 * 16 * vals["PA_GW"] * 4
+    except Exception as ex:
+        pa_smem_sm75 = None
+        errors.append(f"prefill_impl.inc: failed to compute sm_75 PA_SMEM: {ex}")
+    if pa_smem_sm75 is not None:
+        if pa_smem_sm75 > 65536:
+            errors.append(f"sm_75 PA_SMEM {pa_smem_sm75} > 65,536 B opt-in max")
+            for ln in kp:
+                if ln in pqe1:
+                    errors.append(f"prefill_impl.inc:{ln}: k_pattn SetAttribute active with oversized PA_SMEM on sm_75")
+        else:
+            if pa_smem_sm75 > 49152:
+                for ln in kp:
+                    if ln not in pqe1:
+                        errors.append(f"prefill_impl.inc:{ln}: PA_SMEM {pa_smem_sm75} > 49,152 B default limit requires active SetAttribute on sm_75")
 
     # bres2_tt default and step_ops k_bresZ4<4> launch guard
     so = (ink_dir / "step_ops.inc").read_text(encoding="utf-8")

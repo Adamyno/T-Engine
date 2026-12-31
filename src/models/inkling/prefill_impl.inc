@@ -5,8 +5,8 @@ __half *pX16 = nullptr, *pH16 = nullptr;
 float *pY = nullptr, *pPW = nullptr;
 int *pPENT = nullptr, *pOFF = nullptr, *pUNITS = nullptr, *pNU = nullptr;
 #ifdef QE_SM75_PORT
-// sm_75: k_pattn needs pf::PA_SMEM (89,088 B with PA_PIPE=1) > Turing's 65,536 B opt-in max, so pfat stays false
-// even if INK_PFATT=1 (prefill uses the PSPLIT CUDA-core attention; TP falls back to per-token steps).
+// sm_75: k_pattn runs with PA_NB=1 and PA_PIPE=0 (PA_SMEM = 54,272 B <= 65,536 B opt-in max), so tensor-core prefill
+// attention pfat is enabled on Turing too (also unlocks grouped expert prefill pfx in TP).
 bool pfat = (pf::PA_SMEM <= 65536) && !(getenv("INK_PFATT") && atoi(getenv("INK_PFATT")) == 0);
 #else
 bool pfat = !(getenv("INK_PFATT") && atoi(getenv("INK_PFATT")) == 0);   // tensor-core prefill attention
@@ -155,13 +155,11 @@ void pf_alloc(int C) {
     CU(cudaFuncSetAttribute(pf::k_xg<0, 2, 1, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::xg_smem<0, 2>(I)));
     CU(cudaFuncSetAttribute(pf::k_xg<1, 2, 0, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::xg_smem<1, 2>(H)));
     CU(cudaFuncSetAttribute(pf::k_xg<1, 2, 1, 8>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::xg_smem<1, 2>(I)));
-    // sm_75: k_pattn (pf::PA_SMEM = 89,088 B) cannot fit Turing's 65,536 B opt-in smem; skip its attributes (k_xg above fits).
-#ifndef QE_SM75_PORT
+    // Both sm_75 (PA_SMEM = 54,272 B with PA_NB=1) and sm_86+ (PA_SMEM = 89,088 B) exceed the 48 KiB default limit, so SetAttribute is required on both.
     CU(cudaFuncSetAttribute(pf::k_pattn<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
     CU(cudaFuncSetAttribute(pf::k_pattn<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
     CU(cudaFuncSetAttribute(pf::k_pattn<false, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
     CU(cudaFuncSetAttribute(pf::k_pattn<true, true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pf::PA_SMEM));
-#endif
     {   // projT (fp16 [REL][DREL]) per layer; bf16 -> fp16 is exact for normal fp16 magnitudes (count the others)
         long long inex = 0;
         for (int l = 0; l < NL; l++) {
