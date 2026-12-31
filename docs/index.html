@@ -85,6 +85,14 @@
       <div class="card"><div class="kpi-val">256K</div><div class="kpi-lbl">Inkling served context per conversation on TP2 (1 card: 65,504 tokens) · requires 22 GB+ modded Turing cards</div></div>
     </div>
     <div class="banner banner-info" style="margin-top:10px;"><b>Inkling-2-Mini Turing port (branch, not yet merged to <code>main</code>):</b> verified on <code>sm_75</code> under the fixed 205 W per-card power limit. <a href="inkling.html"><b>Inkling on sm_75 benchmarks →</b></a> · <a href="models.html">Weights &amp; build</a></div>
+    <h3>Single 11 GB RTX 2080 Ti — simulated VRAM budget profile (1 card)</h3>
+    <div class="grid-4">
+      <div class="card"><div class="kpi-val c">32.8 t/s</div><div class="kpi-lbl">Mistral 5 Nano under a simulated 11 GB budget (<code>mtp=3</code>, <code>w=12</code>) · peak <b>9,604 MiB</b> of 10,800 MiB</div></div>
+      <div class="card"><div class="kpi-val v">~18.3 t/s</div><div class="kpi-lbl">Qwen4-35B-A3B under 11 GB (<code>ctx 4096</code>, <code>k=0</code>) · peak <b>10,376 MiB</b></div></div>
+      <div class="card"><div class="kpi-val">9,594 MiB</div><div class="kpi-lbl">Mistral 5 Nano peak VRAM receipt · <code>oom_count: 0</code>, <code>within_budget: true</code></div></div>
+      <div class="card"><div class="kpi-val">22 GB</div><div class="kpi-lbl">Inkling-2-Mini (≈19 GB weights) and Muse Glimmer 30B dense (16.05 GB) need 22 GB+ modded cards — measured OOM at the 10.8 GiB budget</div></div>
+    </div>
+    <div class="banner banner-info" style="margin-top:10px;"><b>LD_PRELOAD VRAM budget simulator</b> (hard <code>10,800 MiB</code> device cap, per-run peak receipts, host-RAM expert tiers pass through uncounted, fixed 205 W power limit). <a href="11gb.html"><b>11 GB profile results &amp; method →</b></a> · <a href="VRAM11-SIM.md">Notes (Markdown)</a></div>
     <h2>Why sm_75 is a different world</h2>
     <div class="card">
           <h3 style="margin-top:0;color:var(--accent);">Why sm_75 is a different world</h3>

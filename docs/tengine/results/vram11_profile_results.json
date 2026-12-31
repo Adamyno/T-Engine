@@ -1,0 +1,111 @@
+{
+  "title": "Single 11 GB RTX 2080 Ti — simulated VRAM budget profile on Turing sm_75",
+  "status": "verified with LD_PRELOAD VRAM budget simulator (per-run JSON receipts); simulated budget, not physical 11 GB hardware",
+  "hardware": {
+    "bench_gpu": "3x modded RTX 2080 Ti 22 GB (22528 MiB), sm_75, NVLink pair GPU1-GPU2 (NV2)",
+    "test_card": "GPU1 (PCIe Gen3 x16; same bus class as a stock RTX 2080 Ti)",
+    "power_limit_per_card_watt_fixed": 205,
+    "power_limit_note": "Intentionally fixed at ~205 W per card for thermal stability; never changed for any run."
+  },
+  "simulator": {
+    "name": "libvram_cap.so (LD_PRELOAD, source tools/tengine/vram_cap.c on branch wip/vram11-simulator)",
+    "budget_mib": 10800,
+    "total_mib": 11264,
+    "reserve_note": "464 MiB reserved inside nominal 11,264 MiB total for CUDA context/driver overhead",
+    "intercepts": [
+      "cudaMalloc",
+      "cudaMallocManaged",
+      "cudaMallocAsync",
+      "cudaFree",
+      "cudaFreeAsync",
+      "cudaMemGetInfo",
+      "cuMemAlloc_v2/cuMemFree_v2",
+      "cuMemCreate/cuMemRelease (CU_MEM_LOCATION_TYPE_DEVICE only)",
+      "cuMemGetInfo_v2"
+    ],
+    "host_numa_passthrough": "cuMemCreate with CU_MEM_LOCATION_TYPE_HOST/HOST_NUMA (pinned host RAM expert tiers) is NOT counted against the GPU budget",
+    "build_note": "Engines statically link libcudart; relink CLI/.so with -cudart shared (seconds from existing .o files) for runtime-API interception; VMM device cuMemCreate is interposed even on static builds",
+    "probe_receipt": {
+      "budget_mib": 10800,
+      "total_mib": 11264,
+      "peak_allocated_mib": 10500.0,
+      "alloc_count": 3,
+      "free_count": 2,
+      "oom_count": 3,
+      "within_budget": true,
+      "probe_checks": "cudaMemGetInfo -> total 11264 / free 10800; cudaMalloc(9000) OK -> free 1800; cudaMalloc(2000) OOM(2); cuMemCreate device(2000) OOM(2); after free VMM create OK; cudaMalloc(10400) while 10500 held OOM(2)"
+    }
+  },
+  "models": {
+    "mistral5_nano_ng1": {
+      "fits_11gb": true,
+      "peak_allocated_mib": 9594.0,
+      "peak_allocated_mib_mtp3": 9604.0,
+      "oom_count": 0,
+      "device_placement": "4.57 GiB free behind other tensors; 2.38 GiB kept; 1298 slots for halves of routed experts on card (2.02 GiB) of 28672 halves in 28 layers; 28800 homes in host RAM (44.83 GiB pinned, host still 69.5 GiB available)",
+      "host_ram_required_pinned_gib": 44.83,
+      "decode_tps_11gb_code_py_gen192_mtp0": {
+        "workers_12": 21.7,
+        "workers_16": 21.7,
+        "workers_24": 21.4
+      },
+      "decode_tps_11gb_code_py_gen192_mtp3_w12": 32.8,
+      "decode_tps_11gb_code_py_gen192_mtp5_w12": 32.3,
+      "decode_tps_11gb_hu_math_gen192_mtp0_w12": 22.7,
+      "prefill_42tok_tps_11gb_mtp0": 137.0,
+      "host_halves_read_per_row_pct": {
+        "code_py": 74.6,
+        "hu_math": 61.3
+      },
+      "reference_22gb_1card_uncapped_tps": {
+        "code_py_mtp0_w12": 55.6,
+        "hu_math_mtp0_w12": 59.0
+      }
+    },
+    "qwen4_35b_a3b_kf4": {
+      "fits_11gb": true,
+      "peak_allocated_mib": 10376.09,
+      "oom_count": 0,
+      "device_placement": "GPU0 expert budget 5.63 GiB free -> 11653 of 40960 routed groups on device, 29307 host-backed (11.88 GB); GPU0 allocated 10.69 GB (+11.88 GB cold experts in host memory), free 0.41 GiB",
+      "load_time_s": 21.4,
+      "test_args": "--ctx 4096 --gen 64 --k 0, 1 card (GPU1 x16), prompt 29 tokens",
+      "decode_step_median_ms_11gb": 54.71,
+      "decode_step_mean_ms_11gb": 56.52,
+      "decode_tps_median_11gb": 18.3,
+      "decode_cold_group_hit_rate_pct_11gb": 50.3,
+      "decode_misses_per_step_11gb": 362.71,
+      "reference_22gb_1card_tps": {
+        "decode_step_median_ms": 41.99,
+        "context_capacity_tokens": 32768,
+        "groups_on_device": 40202,
+        "groups_host_backed": 758,
+        "decode_cold_hit_rate_pct": 100.0
+      }
+    },
+    "inkling_2_mini": {
+      "fits_11gb": false,
+      "reason": "model weights ~19 GB stay in VRAM (no host-RAM weight tier; host RAM only for idle-conversation K/V archive)",
+      "oom_receipt": {
+        "peak_allocated_mib": 10691.08,
+        "alloc_count": 814,
+        "oom_count": 1,
+        "oom_max_requested_mib": 324.0,
+        "within_budget": true
+      },
+      "oom_log": "[vram_cap] OOM request kind=cudaMalloc req=324 MiB cur=10623 MiB budget=10800 MiB; inkling: CUDA error: out of memory (state.cuh:7)",
+      "requirement": "22 GB (modded) or 24 GB per card (1 card serves 65504 tokens; 2-card NVLink TP serves 262144 tokens)"
+    },
+    "muse_glimmer_1_5_30b_dense": {
+      "fits_11gb": false,
+      "reason": "dense INT4 weight pack 16.05 GB exceeds the 11 GB budget; engine has no dense-weight layer offload (host slab covers only window/sampling caches)",
+      "requirement": "22 GB+ card"
+    }
+  },
+  "honesty_notes": [
+    "Simulated VRAM ceiling + reported cudaMemGetInfo free/total, verified by per-run peak receipts; not a physical 11 GB card measurement.",
+    "Test card is a 22 GB modded RTX 2080 Ti on PCIe Gen3 x16 — same bus class as stock 11 GB cards.",
+    "All runs fixed 205 W per-card power limit.",
+    "Mistral 5 Nano 11 GB requires ~45 GiB pinned host RAM; Qwen4 11 GB requires ~12 GB host RAM for cold experts plus pinned buffers.",
+    "Qwen4 11 GB test used --ctx 4096 vs 22 GB reference --ctx 32768, so decode differences mix budget and context size."
+  ]
+}

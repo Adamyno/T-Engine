@@ -109,6 +109,18 @@
       <li><b>Fixed 205 W per-card power limit</b> on all measured runs; all Turing changes behind <code>QE_SM75_PORT</code> guards with upstream <code>sm_86</code> paths untouched.</li>
     </ul>
 
+    <h2>Running on a single 11 GB RTX 2080 Ti (simulated VRAM budget)</h2>
+    <p><b>Measured with an <code>LD_PRELOAD</code> VRAM budget simulator</b> (total 11,264 MiB, hard usable budget <b>10,800 MiB</b>, per-run peak receipts, fixed 205 W per-card power limit; host-RAM expert tiers pass through uncounted). Full method and numbers: <a href="11gb.html">Single 11 GB RTX 2080 Ti profile →</a> · <a href="VRAM11-SIM.md">notes</a></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Model</th><th>Fits 11 GB budget?</th><th class="num">Peak VRAM</th><th class="num">Speed on 11 GB</th><th>Host RAM</th></tr></thead>
+      <tbody>
+        <tr><td><b>Mistral 5 Nano</b> (<code>NG=1</code>)</td><td><b>Yes</b> (<code>oom=0</code>)</td><td class="num">9,594 MiB</td><td class="num"><b>32.8 t/s</b> (<code>mtp=3</code>, <code>w=12</code>)</td><td>~44.8 GiB pinned</td></tr>
+        <tr><td><b>Qwen4-35B-A3B</b> (<code>KF4</code>)</td><td><b>Yes</b> (<code>oom=0</code>)</td><td class="num">10,376 MiB</td><td class="num"><b>~18.3 t/s</b> (<code>ctx 4096</code>, <code>k=0</code>)</td><td>~11.9 GB cold experts</td></tr>
+        <tr><td><b>Inkling-2-Mini</b></td><td><b>No — OOM</b></td><td class="num">10,691 MiB → OOM</td><td class="num">—</td><td>weights ≈19 GB VRAM-only; needs 22 GB+</td></tr>
+        <tr><td><b>Muse Glimmer 30B</b> (dense INT4)</td><td><b>No</b></td><td class="num">—</td><td class="num">—</td><td>dense 16.05 GB weights; needs 22 GB+</td></tr>
+      </tbody>
+    </table></div>
+
     <h2>Future community quant packs (planned under a dedicated HF org/repo)</h2>
     <p>For weights that are <b>not</b> already hosted upstream, new builds (such as <code>qwen4:a-nf4</code> NF4 experts — which has no official QEngine release — or GPTQ <code>quality</code>-mode builds calibrated on a curated multilingual / Hungarian corpus) can be converted with upstream <code>tools/qformats/convert.py</code> and published on Hugging Face with <code>license: apache-2.0</code>, <code>base_model</code> attribution, pinned revision SHA and a full benchmark card.</p>
 

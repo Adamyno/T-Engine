@@ -174,7 +174,7 @@ A guarded Turing (`sm_75`) port of the Inkling engine exists on branches
 to `main`**, no tag/release; all upstream `sm_86` paths remain verbatim behind `#else` guards). Full measurements:
 **[Inkling-2-Mini on sm_75](../inkling.html)** and [`../INKLING-SM75-BENCHMARKS.md`](../INKLING-SM75-BENCHMARKS.md).
 
-- **Hardware on Turing:** **22 GB (modded) or 24 GB per card — a stock 11 GB RTX 2080 Ti cannot run Inkling-2-Mini** (the
+- **Hardware on Turing:** **22 GB (modded) or 24 GB per card — a stock 11 GB RTX 2080 Ti cannot run Inkling-2-Mini** (measured OOM at the 10.8 GiB budget — see [11 GB profile](../11gb.html)) (the
   ~19 GB model weights stay in VRAM; host RAM is used only for the idle-conversation K/V archive). One card serves up to
   **65,504 tokens** (`~64K`) of context; two NVLink/P2P cards with TP serve **262,144 tokens (`256K`)**.
 - **Build:** `SM75=1 OUT=build_srv bash src/models/inkling/build.sh` on the branch produces `.sm_75.cubin`-only
