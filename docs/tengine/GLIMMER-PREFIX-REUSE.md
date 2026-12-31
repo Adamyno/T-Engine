@@ -17,7 +17,7 @@ Representative 54K immediate-copy case: base FAILED (probe=54683, reused=146, ro
 
 ## Real model check
 
-T-Engine base `53e63097d741c648eab6c00e79eda76ab94a3e8a`; Windows native MSVC 19.44 / CUDA 13.0.88; RTX 2080 Ti modified to 22 GiB, driver 610.88, SM75. The operator uses nv-uefi-unlocker; active unlock state was not independently verified, and no performance claim is attributed to it. Tested patched DLL SHA-256: 8947b0aa6da121bc6d955bdd769c45cbd800cf6c389cea5dbf26e3d6fa5172eb. Official Muse Glimmer 1.5 30B INT4 and matching DFlash assistant; one slot, normal host archive, synthetic text-only serial requests.
+T-Engine base `53e63097d741c648eab6c00e79eda76ab94a3e8a`; Windows native MSVC 19.44 / CUDA 13.0.88; RTX 2080 Ti modified to 22 GiB, driver 610.88, SM75. Tested patched DLL SHA-256: 8947b0aa6da121bc6d955bdd769c45cbd800cf6c389cea5dbf26e3d6fa5172eb. Official Muse Glimmer 1.5 30B INT4 and matching DFlash assistant; one slot, normal host archive, synthetic text-only serial requests.
 
 | Request | Cached tokens | New prefill rows | Wall time |
 |---|---:|---:|---:|
