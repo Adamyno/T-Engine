@@ -93,6 +93,22 @@
       <li><b><code>DmtryJS</code> reference on 2× CMP 50 HX (no P2P, PCIe host staging, <code>M5_MTP=0</code>):</b> ~121 t/s engine / ~105 t/s server decode, ~2,880 t/s engine prefill — <i>his hardware, not ours</i>. T-Engine NVLink (<code>1,2</code>), NVLink-less PCIe (<code>0,1</code>) and 3-card hybrid (<code>1,2,0</code> / <code>0,1,2</code>) measurements on our 3× RTX 2080 Ti are running and will be published here with exact protocol.</li>
     </ul>
 
+    <h2>Inkling 2 Mini (MoE 26.4B / 3.4B active) — Turing (sm_75) port</h2>
+    <p><b>Branch status: verified on <code>sm_75</code> on branch <code>wip/inkling-sm75-prefill</code> — not yet merged to <code>main</code>.</b> Official Thinking Machines checkpoint + <code>bpx03/Inkling-2-Mini-QEngine</code> auxiliary files (<code>dense8</code> INT8 dense weights + trained <code>mtp_qe</code> DSpark drafter). Runs on <b>22 GB (modded) or 24 GB Turing cards</b>; a stock 11 GB RTX 2080 Ti cannot fit the ~19 GB weights (host RAM is used only for the idle-conversation K/V archive). Two NVLink/P2P cards with TP serve <b>256K context</b>; one card serves <b>64K</b>. Full numbers: <a href="inkling.html">Inkling on sm_75 →</a> · <a href="INKLING-SM75-BENCHMARKS.md">Detailed benchmark notes</a></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>File</th><th>Hugging Face repo</th><th>What it is</th><th class="num">Size</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><b>Inkling-2-Mini</b></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini" target="_blank" rel="noopener">thinkingmachines/Inkling-2-Mini</a> (rev <code>b85c3cfa</code>)</td><td>Official checkpoint (NVFP4/MXFP8 experts), one safetensors shard</td><td class="num">~19 GB</td><td>Required; read directly, no conversion</td></tr>
+        <tr><td><b>dense8.safetensors</b></td><td><a href="https://huggingface.co/bpx03/Inkling-2-Mini-QEngine" target="_blank" rel="noopener">bpx03/Inkling-2-Mini-QEngine</a></td><td>Dense attention weights GPTQ INT8 (one scale per 128 inputs)</td><td class="num">0.65 GB</td><td>Faster decode (<code>--dense-weights int8</code>, <code>INK_DENSE8=1</code>)</td></tr>
+        <tr><td><b>mtp_qe.safetensors</b></td><td><a href="https://huggingface.co/bpx03/Inkling-2-Mini-QEngine" target="_blank" rel="noopener">bpx03/Inkling-2-Mini-QEngine</a></td><td>Trained DSpark drafter with own stop policy</td><td class="num">0.64 GB</td><td>Greedy-lossless speculative decode (C API default <code>INK_DRAFTER=1</code>)</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="clean">
+      <li><b>Prefill breakthrough (branch <code>wip/inkling-sm75-prefill</code>):</b> single-buffer <code>k_pattn</code> (<code>PA_NB=1</code>, <code>PA_PIPE=0</code>, <code>PA_SMEM = 54,272 B</code> ≤ 65,536 B) enables tensor-core prefill attention and unlocks grouped expert prefill on TP: CLI <b>1,355 t/s (1 card)</b> and <b>2,567 t/s (2-card NVLink TP)</b> at 16K depth (<code>int8</code>), <code>96/96</code> greedy token identity across 1-card/TP/prefill paths.</li>
+      <li><b>Live HTTP server:</b> 43,225-token cold prompt <code>HTTP 200</code> in 18.78 s (TP2, 2,404 t/s engine prefill) / 36.29 s (1 card); short decode engine <code>tps</code> 173.0 t/s (TP2) / 107.8 t/s (1 card) with DSpark on.</li>
+      <li><b>Fixed 205 W per-card power limit</b> on all measured runs; all Turing changes behind <code>QE_SM75_PORT</code> guards with upstream <code>sm_86</code> paths untouched.</li>
+    </ul>
+
     <h2>Future community quant packs (planned under a dedicated HF org/repo)</h2>
     <p>For weights that are <b>not</b> already hosted upstream, new builds (such as <code>qwen4:a-nf4</code> NF4 experts — which has no official QEngine release — or GPTQ <code>quality</code>-mode builds calibrated on a curated multilingual / Hungarian corpus) can be converted with upstream <code>tools/qformats/convert.py</code> and published on Hugging Face with <code>license: apache-2.0</code>, <code>base_model</code> attribution, pinned revision SHA and a full benchmark card.</p>
 

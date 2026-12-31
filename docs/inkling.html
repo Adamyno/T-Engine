@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inkling 2 Mini on sm_75 (Turing) — T-Engine</title>
+  <meta name="description" content="Inkling-2-Mini (looped sparse MoE, 26.4B total / 3.4B active) on Turing sm_75 RTX 2080 Ti 22 GB: tensor-core prefill up to 2,567 t/s on 2 NVLink cards, live HTTP server numbers, 256K served context.">
+  <link rel="icon" type="image/png" href="media/brand/favicon.png">
+  <meta property="og:title" content="Inkling 2 Mini on sm_75 (Turing) — T-Engine">
+  <meta property="og:description" content="Inkling-2-Mini on Turing RTX 2080 Ti 22 GB: 2,567 t/s TP2 prefill, 1,355 t/s single-card prefill, live OpenAI HTTP server.">
+  <meta property="og:image" content="https://adamyno.github.io/T-Engine/media/brand/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="index.html"><img src="media/brand/icon-mark.png" alt="" style="width:28px;height:28px;border-radius:7px;display:inline-block;"><span class="t">T-</span>Engine <span style="font-size:11px;color:var(--muted);font-weight:600;">sm_75</span></a>
+      <nav class="navlinks">
+        <a href="index.html">Overview</a>
+        <a href="models.html">Models</a>
+        <a href="qwen4.html">Qwen4 MoE</a>
+        <a href="muse.html">Muse Dense</a>
+        <a href="quality.html">Quant Quality</a>
+        <a href="porting.html">sm_75 Porting</a>
+        <a href="topology.html">Topology</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeBtn" class="btn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleTheme()">☀️ Light</button>
+        <a class="btn btn-coffee" style="padding:6px 12px;font-size:13px;" href="support.html">☕ Support</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section style="padding:36px 0 6px;">
+      <span class="eyebrow">MoE · 26.4B total / 3.4B active · Looped sparse MoE · NVFP4/MXFP8 experts + INT8 dense + DSpark drafter</span>
+      <h1>Inkling 2 Mini on sm_75 (Turing)</h1>
+      <p class="lead">Measured on 1× and 2× modded RTX 2080 Ti 22 GB (<code>sm_75</code>, NVLink pair for 2-card tensor parallelism). Greedy <code>temperature=0</code>, <code>int8</code> (<code>dense8</code>) dense attention weights, DSpark drafter where indicated. <b>All GPUs run under the fixed 205 W per-card power limit</b> (owner thermal cap, never changed for any run).</p>
+    </section>
+
+    <div class="banner banner-warn"><b>Branch status: [verified on sm_75 on branch <code>wip/inkling-sm75-prefill</code> — not yet merged to <code>main</code>].</b> The Turing port lives on branches <code>wip/inkling-sm75-port</code> and <code>wip/inkling-sm75-prefill</code> (no tag/release yet, PR open). All upstream <code>sm_86</code> code paths remain verbatim; the port is strictly opt-in behind <code>QE_SM75_PORT</code>.</div>
+
+    <div class="grid-4">
+      <div class="card"><div class="kpi-val">2,567 t/s</div><div class="kpi-lbl">Inkling prefill · 2-card NVLink TP · <code>int8</code> CLI at 16K depth (~25× over old per-token path)</div></div>
+      <div class="card"><div class="kpi-val v">1,355 t/s</div><div class="kpi-lbl">Inkling prefill · 1 card · <code>int8</code> CLI at 16K depth (~6.8× over old per-token path)</div></div>
+      <div class="card"><div class="kpi-val c">173.0 t/s</div><div class="kpi-lbl">Live HTTP server decode (engine <code>tps</code>) · TP2 with DSpark drafter; 1 card: 107.8 t/s</div></div>
+      <div class="card"><div class="kpi-val">256K / 64K</div><div class="kpi-lbl">Served context per conversation: 262,144 tokens (TP2) / 65,504 tokens (1 card)</div></div>
+    </div>
+
+    <h2>Why this port is different: the Turing <code>sm_75</code> prefill breakthrough</h2>
+    <p>Inkling-2-Mini's prefill path uses tensor-core attention (<code>pfat</code>, <code>k_pattn</code>) and, on two cards, grouped expert GEMM prefill (<code>pfx</code>), which in TP mode is gated on <code>pfat</code>. On <code>sm_75</code> the shared-memory ceiling is <b>65,536 B (64 KiB) per block</b>:</p>
+    <div class="card">
+      <ul class="clean">
+        <li><b>Before:</b> <code>k_pattn</code> needed <code>PA_SMEM = 89,088 B</code> (3 pipelined K/V buffers, <code>PA_PIPE=1</code>) — above Turing's 64 KiB opt-in max — so <code>pfat</code> stayed off. On TP an off <code>pfat</code> also forced <code>pfx</code> off (64-row decode-style prefill steps, ~<code>103 t/s</code>). A harness-side <code>INK_PFX=0</code> also kept even 1-card prefill on per-token expert GEMVs (~<code>198 t/s</code>).</li>
+        <li><b>Fix (<code>QE_SM75_PORT</code>-guarded only):</b> single shared K/V tile buffer <code>PA_NB=1</code> with a synchronous mbarrier-free loop (<code>PA_PIPE=0</code>). Global→register prefetch of tile <i>it+1</i> overlaps compute; barriers protect the single shared <code>sstore(0)</code> write. <b><code>PA_SMEM = 54,272 B</code> (53 KiB) ≤ 65,536 B</b> (<code>PA_GW=48</code> attention score layout unchanged). <code>SetAttribute</code> now also runs on <code>sm_75</code>; <code>pfat</code> becomes true and unlocks <code>pfx</code> on TP.</li>
+        <li><b>Correctness:</b> <code>INK_PATTN_CMP=1</code> against the fp32 CUDA-core reference — sliding relative L2 <b>1.100e-4</b> (max 3.178e-3), global relative L2 <b>1.074e-4</b> (max 2.170e-3): normal FP16 tensor-core rounding. Startup self-tests (tensor-core GEMV 10,331,904 outputs bitwise equal, <code>dense8</code> 48 matrices) all green.</li>
+        <li><b>Guard checker:</b> 24/24 audited inline-PTX lines + 2 extra <code>m16n8k16</code> FP16 <code>mma</code> sites appear verbatim only in <code>!QE_SM75_PORT</code> branches; <code>sm_75</code> code contains zero <code>cp.async</code> / <code>mbarrier</code> / BF16-<code>mma</code> PTX. Also <code>k_bresZ4&lt;4&gt;</code> (73,728 B) never launches on <code>sm_75</code> (<code>INK_BR2TT</code> clamped to 2).</li>
+      </ul>
+    </div>
+
+    <h2>Measured prefill &amp; non-draft decode (<code>ink_run</code> CLI, <code>int8</code> dense8, greedy)</h2>
+    <p style="color:var(--muted);font-size:13.5px;">Test bench: 3× modded RTX 2080 Ti 22 GB (<code>sm_75</code>, 616 GB/s, <b>power limit fixed at 205 W per card</b>), i9-7980XE, CUDA 13.0. 1-card runs on the PCIe x16 card. TP2 = two-card NVLink pair (P2P push collectives).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Configuration</th><th class="num">Prefill 512</th><th class="num">Prefill 2,048</th><th class="num">Prefill 4,096</th><th class="num">Prefill 16,384</th><th class="num">Decode @4K</th></tr></thead>
+      <tbody>
+        <tr><td>1 card — old per-token path (<code>INK_PFX=0</code>)</td><td class="num">–</td><td class="num">198.0 t/s</td><td class="num">190.8 t/s</td><td class="num">–</td><td class="num">~64–68 t/s</td></tr>
+        <tr><td>1 card — <code>pfx=1</code>, <code>pfat=0</code> (env only, no rebuild)</td><td class="num">–</td><td class="num">741.6 t/s</td><td class="num">669.8 t/s</td><td class="num">–</td><td class="num">67.7 t/s</td></tr>
+        <tr><td><b>1 card — new (<code>pfx=1</code> + <code>pfat=1</code>)</b></td><td class="num">–</td><td class="num"><b>1,345.2 t/s</b></td><td class="num"><b>1,362.8 t/s</b></td><td class="num"><b>1,354.6 t/s</b> (12.10 s)</td><td class="num"><b>65.8 t/s</b></td></tr>
+        <tr><td>TP2 — old per-token path (same binary, <code>INK_PFX=0</code>)</td><td class="num">107.2 t/s</td><td class="num">102.7 t/s</td><td class="num">–</td><td class="num">–</td><td class="num">97.5 t/s</td></tr>
+        <tr><td><b>TP2 — new (<code>pfat=1</code> unlocks <code>pfx=1</code> on TP)</b></td><td class="num"><b>1,275.6 t/s</b></td><td class="num"><b>2,269.9 t/s</b></td><td class="num"><b>2,526.7 t/s</b></td><td class="num"><b>2,566.5 t/s</b> (6.38 s)</td><td class="num"><b>97.2 t/s</b></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>Non-draft decode depth scaling and DSpark drafter (greedy-lossless)</h2>
+    <p style="color:var(--muted);font-size:13.5px;">Decode speeds are unchanged by the prefill fix (verify rows below). Non-draft depth scaling measured on 1 card <code>int8</code>: 68.5 t/s at 1K → 64.3 t/s at 4K → 60.0 t/s at 8K → 54.7 t/s at 16K context depth. Short-prompt non-draft (<code>int8</code>): <b>75.41 / 75.24 t/s</b> (code / math); <code>g15</code> original weights: 64.17 / 64.26 t/s.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Decode configuration (CLI, greedy, 96-token outputs)</th><th class="num">code prompt</th><th class="num">math prompt</th><th>Greedy exactness</th></tr></thead>
+      <tbody>
+        <tr><td>1 card · <code>int8</code> · DSpark <code>k=3</code></td><td class="num">71.7 t/s (2.40 tok/step)</td><td class="num">78.2 t/s (2.59 tok/step)</td><td>2/2 identical to plain greedy</td></tr>
+        <tr><td><b>1 card · <code>int8</code> · DSpark <code>k=5</code></b></td><td class="num"><b>81.8 t/s</b> (3.17 tok/step)</td><td class="num"><b>95.0 t/s</b> (3.63 tok/step)</td><td>2/2 identical to plain greedy</td></tr>
+        <tr><td>1 card · <code>g15</code> · DSpark <code>k=4</code></td><td class="num">73.2 t/s (2.82 tok/step)</td><td class="num">83.0 t/s (3.17 tok/step)</td><td>2/2 identical to plain greedy</td></tr>
+        <tr><td>TP2 · <code>int8</code> non-draft @1K depth</td><td class="num" colspan="2"><b>97.1 t/s</b> (10.30 ms/step, 1.64× vs 1-card g15 59.3)</td><td>96/96 exact vs 1-card g15</td></tr>
+        <tr><td><b>TP2 · <code>int8</code> · DSpark <code>k=5</code></b></td><td class="num"><b>139.1 t/s</b></td><td class="num"><b>148.6 t/s</b></td><td>2/2 identical to plain greedy</td></tr>
+        <tr><td>TP2 · <code>g15</code> · DSpark <code>k=4</code></td><td class="num">127.9 t/s</td><td class="num">145.2 t/s</td><td>2/2 identical to plain greedy</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>Live OpenAI-compatible HTTP server (<code>libqinkling.so</code>, DSpark drafter on, <code>int8</code>)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Model / topology</th><th class="num">Served context</th><th>Real 43,225-token cold prompt</th><th class="num">Short code decode (engine <code>tps</code>)</th><th>VRAM in use</th></tr></thead>
+      <tbody>
+        <tr><td><b>TP2 (NVLink TP, P2P push)</b></td><td class="num"><b>262,144</b> (KV pool 448,512, 8 slots)</td><td><b>HTTP 200 in 18.78 s wall</b>, engine prefill <b>2,403.85 t/s</b></td><td class="num"><b>173.04 t/s</b></td><td>~21,500 MiB per card (both cards)</td></tr>
+        <tr><td><b>1 card</b></td><td class="num">65,504 (KV pool 65,536)</td><td><b>HTTP 200 in 36.29 s wall</b>, engine prefill <b>1,224.06 t/s</b>, exact reply <code>"reading complete"</code></td><td class="num"><b>107.78 t/s</b></td><td>~21,470 MiB on 1 card</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="clean">
+      <li>Server exposes OpenAI <code>/v1/chat/completions</code> (thinking is returned in <code>reasoning_content</code>; use <code>max_tokens</code> ≥ 400 for long code answers, <code>reasoning_effort: "low"</code> for faster replies — the template also accepts <code>minimal / medium / high / max</code>).</li>
+      <li>End-to-end verified via <code>llama-swap</code> (<code>SIGHUP</code> reload only, service kept <code>active</code>, unchanged PID). Both models answer clean full Python <code>fib</code> code in <code>message.content</code>.</li>
+      <li>At ~2,400 t/s live server prefill, a ~157K-token agent context prefills in roughly ~1–2 minutes worst case (vs ~25–45 minutes before the fix) — comfortably inside standard client stale/stream timeouts.</li>
+    </ul>
+
+    <h2>Exactness &amp; numerical verification</h2>
+    <div class="grid-2">
+      <div class="card banner-ok" style="border:1px solid rgba(52,211,153,.3);">
+        <h3>Verified bit-exact</h3>
+        <ul class="clean">
+          <li>Greedy <code>96/96</code> and <code>96/96</code> token IDs exact across <b>1-card old vs 1-card new</b>, <b>TP2 new vs 1-card old</b> and <b>TP2 new vs 1-card new</b> (<code>code_fib</code> + <code>math_arith</code>).</li>
+          <li>Tensor-core GEMV self-test: 10,331,904 outputs bitwise equal (row counts 1..32); <code>dense8</code> INT8 48 matrices round-trip checked.</li>
+          <li>DSpark drafts are always verified against the model's own choice — 2/2 greedy identity in every tested configuration.</li>
+        </ul>
+      </div>
+      <div class="card banner-info" style="border:1px solid rgba(96,165,250,.3);">
+        <h3>Numerical precision (<code>INK_PATTN_CMP=1</code>)</h3>
+        <ul class="clean">
+          <li><code>k_pattn</code> (single-buffer <code>sm_75</code> tensor-core flash attention) vs fp32 CUDA-core reference: sliding relative L2 <b>1.100e-4</b> (max 3.178e-3), global relative L2 <b>1.074e-4</b> (max 2.170e-3).</li>
+          <li>FP16 tensor-core rounding level — no NaN, no barrier stalls, clean GPU release (<code>1 MiB</code> after every run).</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>What it needs on Turing — 22 GB card class required</h2>
+    <div class="banner banner-warn"><b>VRAM requirement: 22 GB (modded) or 24 GB per card — a stock 11 GB RTX 2080 Ti cannot run Inkling-2-Mini.</b> The model weights (~19 GB checkpoint, read directly into VRAM) stay in VRAM; host RAM is used only for the idle-conversation K/V archive, not for model weights. Measured device totals: ~18.9 GB (max_ctx 8192) to ~21.6 GB (max_ctx 40960) on one card; ~13–14 GB per card on 2-card TP before the server KV pool fills the card (~21.5 GB per card with 256K served context).</div>
+    <div class="card">
+      <h3 style="margin-top:0;">Build &amp; run (branch <code>wip/inkling-sm75-prefill</code>)</h3>
+      <pre style="overflow:auto;"><code>git fetch origin wip/inkling-sm75-prefill &amp;&amp; git checkout wip/inkling-sm75-prefill
+SM75=1 OUT=build_srv bash src/models/inkling/build.sh      # builds ink_run + build_srv/libqinkling.so (.sm_75.cubin only)
+
+# 1 card (22 GB+):
+server/run.sh 8080 --model models/Inkling-2-Mini --dense-weights int8 --devices 0
+
+# 2 cards, NVLink/P2P pair, full 256K served context:
+QE_DEVICES=0,1 server/run.sh 8080 --model models/Inkling-2-Mini --dense-weights int8 --devices 0,1</code></pre>
+      <ul class="clean">
+        <li><b>Do not set <code>INK_PFX=0</code>.</b> Leave <code>INK_PFX</code> (grouped expert prefill GEMM) and <code>INK_PFATT</code> (tensor-core prefill attention) at their upstream defaults (= on). The <code>sm_75</code> single-buffer <code>k_pattn</code> makes both paths work on Turing.</li>
+        <li>Weights: official <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini" target="_blank" rel="noopener"><code>thinkingmachines/Inkling-2-Mini</code></a> (revision <code>b85c3cfa</code>, ~19 GB) plus <a href="https://huggingface.co/bpx03/Inkling-2-Mini-QEngine" target="_blank" rel="noopener"><code>bpx03/Inkling-2-Mini-QEngine</code></a>: <code>dense8.safetensors</code> (0.65 GB, INT8 dense) and <code>mtp_qe.safetensors</code> (0.64 GB, DSpark drafter).</li>
+        <li>2 cards require GPU P2P (NVLink pair on our bench: GPU1↔GPU2, NV2); without P2P only 1 card runs.</li>
+        <li>Thinking/token budget tip: <code>enable_thinking: false</code> is ignored by this chat template; use <code>reasoning_effort</code> (<code>low</code>/<code>minimal</code>/<code>medium</code>/<code>high</code>; the server filters the literal <code>"none"</code> string) and <code>max_tokens</code> ≥ 400 so reasoning + final answer both fit.</li>
+      </ul>
+    </div>
+
+    <p style="margin-top:18px;">
+      <a class="btn" href="INKLING-SM75-BENCHMARKS.md">Detailed benchmark notes (Markdown) →</a>
+      <a class="btn" href="models.html">Weight packs &amp; downloads →</a>
+      <a class="btn" href="porting.html">sm_75 porting notes →</a>
+    </p>
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+          <strong>T-Engine</strong> — independent Turing (<code>sm_75</code>) port and benchmark effort built on
+          <a href="https://github.com/bpx03/QEngine" target="_blank" rel="noopener">QEngine</a>
+          (MIT License, copyright © 2026 Krzysztof Jagus). Inkling-2-Mini weights: Thinking Machines (see the HF model card for license); QEngine auxiliary files (<code>dense8</code>, <code>mtp_qe</code>) by bpx03.
+        </div>
+        <div>
+          <a href="support.html">Support development</a> ·
+          <a href="https://huggingface.co/bpx03" target="_blank" rel="noopener">Upstream QEngine weights</a>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12.5px;">Benchmarks are measured on physical hardware (3× modded RTX 2080 Ti 22 GB, NVLink pair GPU1↔GPU2, <b>fixed 205 W per-card power limit</b>). Inkling-2-Mini <code>sm_75</code> results are verified on branch <code>wip/inkling-sm75-prefill</code> (not merged to <code>main</code>). Source code &amp; issues: <a href="https://github.com/Adamyno/T-Engine" target="_blank" rel="noopener">github.com/Adamyno/T-Engine</a></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

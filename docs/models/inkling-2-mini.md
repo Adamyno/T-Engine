@@ -9,6 +9,8 @@ INT8 dense attention weights and a trained DSpark drafter): a looped sparse mixt
 parameters, 3.4B active) on one 24 GB card (about 131K tokens of context) or two with GPU P2P (about 565K), with
 exact DSpark drafts and up to 8 conversations decoded together. RTX 3090-class cards (compute capability 8.6) only.
 
+> **Turing (`sm_75`, RTX 2080 Ti 22 GB) port:** verified on branch `wip/inkling-sm75-prefill` (not in `main` yet) — see [Inkling-2-Mini on sm_75](../inkling.html) and [Turing port section](#turing-sm_75-port--rtx-2080-ti-22-gb-branch) below.
+
 **Weights**: the official checkpoint's NVFP4 / MXFP8 experts as they are; dense attention weights GPTQ INT8, one scale per 128 inputs (`--dense-weights g15`: the original bf16 weights, lossless). Headline speed and quality: the [headline numbers](../benchmarks.md#headline-numbers).
 
 ## How it runs
@@ -163,6 +165,31 @@ this model). The engine's other switches are in
 | `INK_BG_REARM` | `1` | after every finished reply the idle conversation is copied to host RAM in the background; `0` = off-switch |
 | `INK_ADMIT_REPLY_ROWS` | `2048` | rows a new prompt leaves free for the running replies to grow |
 | `INK_ARCHIVE_SYNC_ROWS` | all | an evicted conversation goes to host RAM whatever its size; a number bounds the copy |
+
+## Turing (`sm_75`) port — RTX 2080 Ti 22 GB (branch)
+
+A guarded Turing (`sm_75`) port of the Inkling engine exists on branches
+[`wip/inkling-sm75-port`](https://github.com/Adamyno/T-Engine/tree/wip/inkling-sm75-port) and
+[`wip/inkling-sm75-prefill`](https://github.com/Adamyno/T-Engine/tree/wip/inkling-sm75-prefill) (**verified on `sm_75`, not yet merged
+to `main`**, no tag/release; all upstream `sm_86` paths remain verbatim behind `#else` guards). Full measurements:
+**[Inkling-2-Mini on sm_75](../inkling.html)** and [`../INKLING-SM75-BENCHMARKS.md`](../INKLING-SM75-BENCHMARKS.md).
+
+- **Hardware on Turing:** **22 GB (modded) or 24 GB per card — a stock 11 GB RTX 2080 Ti cannot run Inkling-2-Mini** (the
+  ~19 GB model weights stay in VRAM; host RAM is used only for the idle-conversation K/V archive). One card serves up to
+  **65,504 tokens** (`~64K`) of context; two NVLink/P2P cards with TP serve **262,144 tokens (`256K`)**.
+- **Build:** `SM75=1 OUT=build_srv bash src/models/inkling/build.sh` on the branch produces `.sm_75.cubin`-only
+  `ink_run` and `build_srv/libqinkling.so`. Do **not** set `INK_PFX=0`: leave `INK_PFX` and `INK_PFATT` at upstream defaults
+  (on). On `sm_75`, `k_pattn` runs with a single shared K/V buffer (`PA_NB=1`, `PA_PIPE=0`, `PA_SMEM = 54,272 B` ≤
+  65,536 B Turing opt-in max), which enables tensor-core prefill attention (`pfat`) and unlocks grouped expert prefill
+  (`pfx`) on TP. `k_bresZ4<4>` (73,728 B) is skipped on Turing (`INK_BR2TT` clamped to 2).
+- **Speed (fixed 205 W per-card power limit, `int8` dense8):** CLI prefill **~1,345–1,363 t/s on 1 card** and
+  **~1,276–2,567 t/s on 2-card NVLink TP** (`512` → `16K` tokens; `16K` in `6.38 s` on TP2); non-draft decode
+  **75.4 / 75.2 t/s (1 card short prompts)** and **97.1 t/s @1K depth (TP2)**; DSpark drafter (greedy-lossless, 2/2
+  identical) **81.8 / 95.0 t/s on 1 card (`k=5`)** and **139.1 / 148.6 t/s on TP2 (`k=5`)**.
+- **Live server (DSpark on):** `43,225`-token cold prompt `HTTP 200` in **18.78 s** on TP2 (`2,403.85 t/s` engine
+  prefill, `173.04 t/s` short decode) and **36.29 s** on 1 card (`1,224.06 t/s` prefill, `107.78 t/s` decode).
+- **Correctness:** greedy `96/96` + `96/96` token identity across 1-card/TP/prefill-path variants; `k_pattn` vs fp32
+  CUDA-core reference `rel L2 1.1e-4` (sliding/global); startup self-tests bitwise green.
 
 ## Benchmarks
 

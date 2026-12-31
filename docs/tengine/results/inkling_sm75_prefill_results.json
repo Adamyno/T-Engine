@@ -1,0 +1,114 @@
+{
+  "model": "Inkling-2-Mini (thinkingmachines/Inkling-2-Mini rev b85c3cfa + bpx03/Inkling-2-Mini-QEngine dense8.safetensors + mtp_qe.safetensors)",
+  "branch": "wip/inkling-sm75-prefill",
+  "commit": "7eb27bad6c615572de7245b5d4e18d38297a16c0",
+  "status": "verified sm_75 on branch (not merged to main, no tag/release)",
+  "hardware": {
+    "gpu": "3x modded RTX 2080 Ti 22 GB (22528 MiB), sm_75, 616 GB/s @ 7000 MHz memory clock, NVLink pair GPU1-GPU2 (NV2), GPU0 PCIe-only",
+    "cpu": "i9-7980XE",
+    "cuda": "13.0",
+    "power_limit_per_card_watt_fixed": 205,
+    "power_limit_note": "Intentionally fixed at ~205 W per card for thermal stability; never changed for any run."
+  },
+  "cli_ink_run_bench_int8_dense8_non_draft": {
+    "1card_old_ink_pfx_0": {
+      "prefill_2048_tps": 198.0,
+      "prefill_4096_tps": 190.8
+    },
+    "1card_pfx1_pfat0_env_only": {
+      "prefill_2048_tps": 741.6,
+      "prefill_4096_tps": 669.8,
+      "decode_4096_tps": 67.7
+    },
+    "1card_new_pfx1_pfat1": {
+      "prefill_2048_tps": 1345.2,
+      "prefill_4096_tps": 1362.8,
+      "prefill_16384_tps": 1354.6,
+      "prefill_16384_s": 12.095,
+      "decode_4096_tps": 65.8
+    },
+    "tp2_old_ink_pfx_0": {
+      "prefill_512_tps": 107.2,
+      "prefill_2048_tps": 102.7,
+      "decode_4096_tps": 97.5
+    },
+    "tp2_new_pfat1_unlocks_pfx1": {
+      "prefill_512_tps": 1275.6,
+      "prefill_2048_tps": 2269.9,
+      "prefill_4096_tps": 2526.7,
+      "prefill_16384_tps": 2566.5,
+      "prefill_16384_s": 6.384,
+      "decode_4096_tps": 97.2
+    }
+  },
+  "non_draft_decode_int8_short_prompts": {
+    "1card_code_tps": 75.41,
+    "1card_math_tps": 75.24,
+    "1card_g15_code_tps": 64.17,
+    "1card_g15_math_tps": 64.26,
+    "1card_depth_1k_tps": 68.5,
+    "1card_depth_4k_tps": 64.3,
+    "1card_depth_8k_tps": 60.0,
+    "1card_depth_16k_tps": 54.7
+  },
+  "dspark_spec_cli_greedy_lossless_2of2": {
+    "1card_int8_k3": {
+      "code_tps": 71.7,
+      "math_tps": 78.2
+    },
+    "1card_int8_k5": {
+      "code_tps": 81.8,
+      "math_tps": 95.0
+    },
+    "1card_g15_k4": {
+      "code_tps": 73.2,
+      "math_tps": 83.0
+    },
+    "tp2_int8_nondraft_depth1024_tps": 97.1,
+    "tp2_int8_k5": {
+      "code_tps": 139.1,
+      "math_tps": 148.6
+    },
+    "tp2_g15_k4": {
+      "code_tps": 127.9,
+      "math_tps": 145.2
+    }
+  },
+  "greedy_parity_gen96_code_fib_math_arith": {
+    "1card_new_vs_1card_old": "96/96 and 96/96 exact",
+    "tp2_new_vs_1card_old": "96/96 and 96/96 exact",
+    "tp2_new_vs_1card_new": "96/96 and 96/96 exact"
+  },
+  "live_http_server_llama_swap_libqinkling_drafter_on_int8": {
+    "tp2": {
+      "served_max_model_len": 262144,
+      "kv_pool_tokens": 448512,
+      "max_num_seqs": 8,
+      "prompt_43225_cold_http_status": 200,
+      "prompt_43225_wall_s": 18.78,
+      "engine_prefill_tps": 2403.85,
+      "short_code_decode_engine_tps": 173.04,
+      "vram_mib_per_card": 21500
+    },
+    "1gpu": {
+      "served_max_model_len": 65504,
+      "kv_pool_tokens": 65536,
+      "max_num_seqs": 8,
+      "prompt_43225_cold_http_status": 200,
+      "prompt_43225_wall_s": 36.29,
+      "engine_prefill_tps": 1224.06,
+      "short_code_decode_engine_tps": 107.78,
+      "vram_mib": 21470,
+      "prompt_43225_reply_content": "reading complete"
+    }
+  },
+  "numerical_attention_check_ink_pattn_cmp": {
+    "sliding_rel_l2": 0.00011,
+    "sliding_max": 0.003178,
+    "global_rel_l2": 0.0001074,
+    "global_max": 0.00217,
+    "reference": "fp32 CUDA-core attention"
+  },
+  "selftests": "tensor-core GEMV 10331904 outputs bitwise equal row counts 1..32; dense8 48 matrices round-trip checked",
+  "vram_requirement": "22 GB modded or 24 GB card required; stock 11 GB RTX 2080 Ti cannot fit Inkling-2-Mini weights (~19 GB in VRAM)."
+}
