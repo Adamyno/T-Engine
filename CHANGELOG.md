@@ -15,6 +15,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
   - `[prototype]` — standalone component prototype or isolated simulation measured outside the full engine loop; end-to-end engine speedup is not claimed.
   - `[measured negative / neutral]` — real measurement showing no gain or a regression/failure (kept public to avoid repeating dead ends).
 
+## [Unreleased]
+
+### Measured results and benchmarks
+- `[verified sm_75]` **Mistral 5 Nano topology comparison (T-Engine `NG=2`) and 3-card `NG=3`** (2×/3× modded RTX 2080 Ti 22 GB, fixed 205 W/card; see [`docs/MISTRAL5-2GPU-TUNING.md`](docs/MISTRAL5-2GPU-TUNING.md)):
+  - **PCIe pair (GPU0+1, no peer access, host-staged) is 4–16% faster than the NVLink pair (GPU1+2, P2P SM-store collectives)** in every measured config (ctx 16k `mtp=3` keep 4.0: 148.6 vs 127.9 t/s; keep 1.0: 206.2 vs 189.2; keep 0.5: 213.5 vs 204.5 — repeats 213.6 vs 204.3; ctx 512k split keep 2.0: 183.7 vs 157.8; ctx 512k ram keep 0.75: 195.4 vs 186.7; prefill 2,106 tokens: 3,605 vs 3,348 t/s). Engine log: `P2P kept: tax over the 1 NUMA node cap` — opposite of Strata (faster on NVLink).
+  - **3-card `NG=3` (GPU0,1,2, `mistral5_sm75_ng3`, all experts in VRAM, engine ~19–20 GiB/card):** ctx 16k decode **340.6 t/s** (2.341 tok/step), prefill 2,106 tokens **6,921 t/s** (2.07× 2-card T-Engine, 10.2× Strata), ctx 512k split KV **315.7 t/s**, `--kv ram` 294.9 t/s.
+  - **3-card server, 2 slots × 512k** (`QE_DEVICES=0,1,2`, `M5_KV=ram M5_KV_RAM_TOKENS=2M M5_SLOTS=2 M5_ROWS=8 --max-ctx 524288`): pool **1,950,720 tokens** (9.5 GB host RAM as fills, 0.83 GB index rows/card + 158 MB cache), `max_model_len 524288`, `max_num_seqs 2`, 2 concurrent 92-token replies **0.364 / 0.389 s** wall → **~500 t/s aggregate** (2-card: ~219 t/s).
+
 ## [0.1.0] - 2026-12-31 (pre-release)
 
 First public Turing (`sm_75`) baseline pre-release tag `v0.1.0` (marked GitHub Pre-release per `docs/VERSIONING.md`). Highlights: Mistral 5 Nano 2-card NVLink tuning + 2×512k parallel slots, Inkling `sm_75` tensor-core prefill breakthrough, single 11 GB RTX 2080 Ti simulated VRAM budget profile, What's new page.

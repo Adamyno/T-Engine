@@ -208,5 +208,98 @@
     },
     "http_server": "total_slots: 1 (single-threaded accept loop) -> no parallel slots; multi-conversation via --conversation-cache-mib parking (DSA K/V + indexer-K rows copied to host RAM, restored on continuation)"
   },
-  "dynamic_keep_note": "M5_COLD_KEEP_GB is a static env today (2-card default 4 GiB). An automatic mode could compute keep = KV pool requirement for ctx + row cache + 0.75 GiB reserve + small margin; measured minimums: 512k split keep>=1.5 (recommend 2.0), 384k split keep>=1.25 (recommend 1.5), 512k ram 2-slot keep=1.6 gives 1.19M-token pool (>=2x512k). Not implemented yet."
+  "dynamic_keep_note": "M5_COLD_KEEP_GB is a static env today (2-card default 4 GiB). An automatic mode could compute keep = KV pool requirement for ctx + row cache + 0.75 GiB reserve + small margin; measured minimums: 512k split keep>=1.5 (recommend 2.0), 384k split keep>=1.25 (recommend 1.5), 512k ram 2-slot keep=1.6 gives 1.19M-token pool (>=2x512k). Not implemented yet.",
+  "topology_pcie_vs_nvlink_tengine_ng2": {
+    "note": "T-Engine NG=2 same build: GPU0+1 (PCIe, no peer access, host-staged exchange) was faster than GPU1+2 (NVLink, P2P SM-store collectives) in every measured config; reproducible in repeated runs (204.3 vs 213.6 t/s at keep 0.5). T-Engine log on NVLink: 'P2P kept: tax over the 1 NUMA node cap'; P2P SM-store collectives carry a compute tax and host-staged pinned-memory exchange wins at these message sizes. Opposite of Strata (NVLink peer-direct 99.3/88.9/86.9 vs GPU0+1 84.2/81.4/88.5 t/s).",
+    "nvlink_gpu1_2": {
+      "ctx16k_mtp3_keep4.0": 127.9,
+      "ctx16k_mtp3_keep1.0": 189.2,
+      "ctx16k_mtp3_keep0.5": 204.5,
+      "confirm_keep0.5": 204.3,
+      "ctx512k_split_keep2.0": 157.8,
+      "ctx512k_ram_keep0.75": 186.7,
+      "prefill_2106_keep1.0_tps": 3348,
+      "exchange": "P2P peer access (SM store/load/copy-engine probe 45.1/45.1/47.1 GB/s)"
+    },
+    "pcie_gpu0_1": {
+      "ctx16k_mtp3_keep4.0": 148.6,
+      "ctx16k_mtp3_keep1.0": 206.2,
+      "ctx16k_mtp3_keep0.5": 213.5,
+      "confirm_keep0.5": 213.6,
+      "ctx512k_split_keep2.0": 183.7,
+      "ctx512k_ram_keep0.75": 195.4,
+      "prefill_2106_keep1.0_tps": 3605,
+      "exchange": "no peer access; decode collectives pinned host memory, prefill transfers host-staged"
+    },
+    "delta_pcie_vs_nvlink_pct": {
+      "ctx16k_keep4.0": 16.2,
+      "ctx16k_keep1.0": 9.0,
+      "ctx16k_keep0.5": 4.4,
+      "ctx512k_split_keep2.0": 16.4,
+      "ctx512k_ram_keep0.75": 4.7,
+      "prefill_2106": 7.7
+    }
+  },
+  "ng3_three_cards": {
+    "build": "mistral5_sm75_ng3 (NG=3, .sm_75 cubins), all three cards GPU0,1,2, fixed 205 W per card",
+    "placement": "all experts in VRAM (no host expert tier); engine ~19.2 GiB/card at ctx16k, ~20.3 GiB/card at ctx512k",
+    "ctx16384_mtp3_gen192_code_py": {
+      "tps": 340.6,
+      "tokens_per_step": 2.341,
+      "rows_per_step": 2.9,
+      "engine_gib_cards": [
+        19.21,
+        19.2,
+        18.83
+      ]
+    },
+    "prefill_2106_tokens": {
+      "tps": 6921,
+      "ms": 304.3,
+      "vs_2card_tengine": "2.07x",
+      "vs_strata_679": "10.2x"
+    },
+    "decode_depth2107_nondraft": {
+      "tps_per_row": 242.5
+    },
+    "ctx524288_split_mtp3_gen128": {
+      "tps": 315.7,
+      "tokens_per_step": 2.098,
+      "engine_gib_cards": [
+        20.33,
+        20.32,
+        19.95
+      ],
+      "free_gib_cards": [
+        0.93,
+        0.94,
+        1.31
+      ]
+    },
+    "ctx524288_ram_mtp3_gen128": {
+      "tps": 294.9,
+      "tokens_per_step": 2.133
+    },
+    "server_2slot_512k": {
+      "cmd": "QE_DEVICES=0,1,2 QE_LIB=libqmistral5.so (NG=3) M5_KV=ram M5_KV_RAM_TOKENS=2M M5_SLOTS=2 M5_ROWS=8 --max-ctx 524288",
+      "pool_tokens": 1950720,
+      "host_ram_pinned_gb_as_fills": 9.5,
+      "index_rows_gb_per_card": 0.83,
+      "row_cache_mb": 158,
+      "served_per_conv": 524288,
+      "max_model_len": 524288,
+      "max_num_seqs": 2,
+      "warm_64tok_wall_s": 0.257,
+      "two_concurrent_wall_s": [
+        0.364,
+        0.389
+      ],
+      "agg_tps": "~500",
+      "engine_gib_cards": [
+        20.32,
+        20.3,
+        19.94
+      ]
+    }
+  }
 }

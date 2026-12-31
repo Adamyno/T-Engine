@@ -102,7 +102,7 @@
       <div class="card"><div class="kpi-val v">186.7 t/s</div><div class="kpi-lbl">2-card decode at ctx 512k, <code>--kv ram</code>, keep 0.75 (split-KV safe: 157.8 t/s at keep 2.0)</div></div>
       <div class="card"><div class="kpi-val">2 × 512k</div><div class="kpi-lbl">parallel slots in the T-Engine server (1.19M-token shared KV pool, <b>~219 t/s aggregate</b>; Strata server: 1 slot)</div></div>
     </div>
-    <div class="banner banner-info" style="margin-top:10px;"><b>Full tuning notes:</b> keep sweep (4.0 → 2.0 → 1.5 / OOM), 384k vs 512k ctx, <code>--kv ram</code> pool sizing, 2 parallel 512k slots (<code>M5_SLOTS=2 M5_ROWS=8 M5_COLD_KEEP_GB=1.6 --max-ctx 524288</code>). <a href="MISTRAL5-2GPU-TUNING.md"><b>Mistral 5 2-card tuning →</b></a> · <a href="tengine/results/mistral5_2gpu_tuning_results.json">Raw JSON</a></div>
+    <div class="banner banner-info" style="margin-top:10px;"><b>Full tuning notes:</b> keep sweep (4.0 → 2.0 → 1.5 / OOM), 384k vs 512k ctx, <code>--kv ram</code> pool sizing, 2 parallel 512k slots (<code>M5_SLOTS=2 M5_ROWS=8 M5_COLD_KEEP_GB=1.6 --max-ctx 524288</code>). <a href="MISTRAL5-2GPU-TUNING.md"><b>Mistral 5 2-card tuning →</b></a> · <a href="tengine/results/mistral5_2gpu_tuning_results.json">Raw JSON</a><br><b>Topology &amp; 3-card:</b> PCIe pair (GPU0+1) is 4–16% faster than the NVLink pair in T-Engine NG=2; 3-card NG=3 hits <b>340.6 t/s</b> decode / <b>6,921 t/s</b> prefill and ~500 t/s aggregate with 2×512k slots. <a href="news.html"><b>What's new →</b></a></div>
     <h2>Why sm_75 is a different world</h2>
     <div class="card">
           <h3 style="margin-top:0;color:var(--accent);">Why sm_75 is a different world</h3>

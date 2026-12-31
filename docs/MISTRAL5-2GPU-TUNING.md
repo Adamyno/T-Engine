@@ -103,3 +103,32 @@ CUDA_VISIBLE_DEVICES=1,2 M5_LANE_WORKERS=12 M5_COLD_KEEP_GB=0.75 \
 ```
 
 Raw numbers: [`tengine/results/mistral5_2gpu_tuning_results.json`](tengine/results/mistral5_2gpu_tuning_results.json) · What's new: [`news.html`](news.html) · Mistral 5 page: [`models.html#mistral`](models.html).
+
+## 6. Topology: NVLink pair vs PCIe pair — and 3-card `NG=3`
+
+### NVLink pair (GPU1+2) vs non-NVLink pair (GPU0+1), same `NG=2` build
+`nvidia-smi topo -m`: GPU1↔GPU2 = `NV2`; GPU0↔GPU1/GPU2 = `NODE` (PCIe, no peer access).
+
+| Config (T-Engine `NG=2`, same build, fixed 205 W) | GPU1+2 NVLink (P2P) | GPU0+1 PCIe (host-staged) | Δ PCIe |
+|---|---:|---:|---:|
+| ctx 16k, `mtp=3`, keep 4.0 | 127.9 t/s | 148.6 t/s | +16.2% |
+| ctx 16k, `mtp=3`, keep 1.0 | 189.2 t/s | 206.2 t/s | +9.0% |
+| ctx 16k, `mtp=3`, keep 0.5 | 204.5 t/s (repeat 204.3) | **213.5 t/s** (repeat 213.6) | +4.4% |
+| ctx 512k, split KV, keep 2.0 | 157.8 t/s | 183.7 t/s | +16.4% |
+| ctx 512k, `--kv ram`, keep 0.75 | 186.7 t/s | 195.4 t/s | +4.7% |
+| prefill 2,106 tokens, keep 1.0 | 3,348 t/s | **3,605 t/s** | +7.7% |
+
+**Counter-intuitive but reproducible:** the PCIe pair with **no peer access** (decode collectives in pinned host memory, prefill transfers host-staged) is **4–16% faster** than the NVLink pair running P2P SM-store collectives. The engine's own log explains it: `P2P kept: tax over the 1 NUMA node cap` — the P2P path carries a compute tax, and at these message sizes host-staged pinned memory wins. This is the **opposite** of Strata (`strata-nemochonk` was faster on the NVLink pair: 99.3/88.9/86.9 vs 84.2/81.4/88.5 t/s). Recommendation for T-Engine `NG=2`: run on the **PCIe pair (GPU0+1)** in this build (or pass the engine's comm override to force host-staged exchange on the NVLink pair).
+
+### 3-card `NG=3` (all cards GPU0,1,2, `mistral5_sm75_ng3`, `.sm_75` only)
+
+With 3×22 GB = 66 GB VRAM **all experts stay in VRAM** (no host expert tier), engine ~19–20 GiB per card:
+
+| 3-card config (fixed 205 W per card) | Result |
+|---|---:|
+| ctx 16k, `mtp=3`, `code_py` gen 192 | **340.6 t/s** (2.341 tok/step, 2.90 rows/step) — +67% vs best 2-card |
+| Prefill 2,106 tokens | **6,921 t/s** (304.3 ms) — 2.07× 2-card T-Engine, **10.2×** Strata |
+| Decode at depth 2,107, non-draft | 242.5 t/s per row |
+| ctx 512k, split KV, `mtp=3`, gen 128 | **315.7 t/s** (2.098 tok/step) |
+| ctx 512k, `--kv ram`, `mtp=3`, gen 128 | 294.9 t/s |
+| **3-card server, 2 slots × 512k** (`M5_KV=ram M5_KV_RAM_TOKENS=2M M5_SLOTS=2 M5_ROWS=8 --max-ctx 524288`) | pool **1,950,720 tokens** (9.5 GB host RAM as fills, 0.83 GB index rows/card + 158 MB cache), `max_num_seqs 2`, served 524,288/conv; 2 concurrent 92-token replies **0.364 / 0.389 s wall** → **~500 t/s aggregate** (2-card: 0.82–0.86 s, ~219 t/s) |

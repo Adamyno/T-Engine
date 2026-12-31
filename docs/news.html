@@ -41,6 +41,16 @@
 
     <div class="banner banner-ok"><b>🎉 v0.1.0 pre-release is out</b> — the first public Turing baseline tag. <a href="https://github.com/Adamyno/T-Engine/releases/tag/v0.1.0" target="_blank" rel="noopener"><b>Release notes →</b></a> (marked Pre-release per <a href="https://github.com/Adamyno/T-Engine/blob/main/docs/VERSIONING.md" target="_blank" rel="noopener">VERSIONING.md</a>; <code>v1.0.0</code> will be the first full <i>Latest</i> release once all planned engines run on <code>sm_75</code>).</div>
 
+    <h2>2026-12-31 — Post-v0.1.0 update: T-Engine topology (PCIe vs NVLink) and 3-card NG=3</h2>
+    <div class="card">
+      <ul class="clean">
+        <li><b>PCIe pair (GPU0+1, no NVLink) is 4–16% faster than the NVLink pair (GPU1+2)</b> in T-Engine `NG=2` (reproducible repeats: 213.5–213.6 vs 204.3–204.5 t/s at ctx 16k keep 0.5; prefill 3,605 vs 3,348 t/s; 512k ram 195.4 vs 186.7 t/s). Engine log: <code>P2P kept: tax over the 1 NUMA node cap</code> — host-staged pinned-memory exchange beats the P2P SM-store collectives at these sizes. (Strata is the reverse: faster on NVLink.)</li>
+        <li><b>3-card <code>NG=3</code> (GPU0,1,2 — all experts in VRAM, ~19–20 GiB/card):</b> ctx 16k decode <b>340.6 t/s</b>, prefill 2,106 tokens <b>6,921 t/s</b> (2.07× 2-card, 10.2× Strata), ctx 512k split KV <b>315.7 t/s</b>.</li>
+        <li><b>3-card server, 2 slots × 512k:</b> pool <b>1,950,720 tokens</b> (9.5 GB host RAM), 2 concurrent 92-token replies <b>0.364 / 0.389 s</b → <b>~500 t/s aggregate</b> (2-card: ~219 t/s).</li>
+      </ul>
+      <p><a class="btn btn-primary" href="MISTRAL5-2GPU-TUNING.md">Full topology &amp; 3-card notes →</a> <a class="btn" href="tengine/results/mistral5_2gpu_tuning_results.json">Raw JSON</a></p>
+    </div>
+
     <h2>2026-12-31 — v0.1.0 pre-release highlights</h2>
 
     <div class="card">
